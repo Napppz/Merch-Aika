@@ -1884,7 +1884,7 @@
             style="display:flex; flex-direction:column; justify-content:space-between; height:100%; margin-bottom:0;">
             <label style="line-height:1.35; margin-bottom:0.45rem;">Benefit Tiket VIP</label>
             <input type="text" id="nobarVipPerkInput"
-              placeholder="Duduk eksklusif tepat di samping Kak Aika (Kuota 2 Orang) + 2 Photocard dan Poster Eksklusif" />
+              placeholder="Duduk eksklusif tepat di samping Kak Aika (Kuota 2 Orang) + 2 Photocard Eksklusif" />
           </div>
           <div class="form-group" style="grid-column: 1 / -1; margin-bottom:0;">
             <label style="line-height:1.35; margin-bottom:0.45rem;">Catatan / Ketentuan Event (Ditampilkan di Halaman
@@ -4304,7 +4304,7 @@
         const isManualWa = a.registrationSource === 'whatsapp_manual';
         const isVerifiedStatus = ['paid', 'shipped', 'completed'].includes(String(a.status || '').toLowerCase());
         const isManualDummyEmail = String(a.email || '').toLowerCase().endsWith('@nobar.manual');
-        const merchShortText = a.tier === 'vip' ? '+ 2 Photocard & Poster' : '+ 2 Photocard Eksklusif';
+        const merchShortText = '+ 2 Photocard Eksklusif';
 
         return `
           <tr>
@@ -4364,7 +4364,7 @@
       for (const a of list) {
         const parts = Array.isArray(a.participants) && a.participants.length ? a.participants : [a.customerName];
         const polCount = Math.max(0, parseInt(a.polaroidQty, 10) || 0);
-        const merchCsv = a.includesMerch ? (a.tier === 'vip' ? 'Ya (2 Photocard & Poster)' : 'Ya (2 Photocard Eksklusif)') : 'Tidak';
+        const merchCsv = a.includesMerch ? 'Ya (2 Photocard Eksklusif)' : 'Tidak';
         parts.forEach((pName, idx) => {
           const cols = [
             counter++,
@@ -4754,7 +4754,7 @@
       if (locEl) locEl.textContent = d.cinemaLocation || '-';
 
       const extras = [];
-      if (d.includesMerch) extras.push(d.tier === 'vip' ? '2 Photocard & Poster Eksklusif' : '2 Photocard Eksklusif');
+      if (d.includesMerch) extras.push('2 Photocard Eksklusif');
       if ((parseInt(d.polaroidQty, 10) || 0) > 0) extras.push(`${parseInt(d.polaroidQty, 10)}x Foto Polaroid`);
       const extrasRow = document.getElementById('eticketExtrasRow');
       const extrasEl = document.getElementById('eticketExtras');
@@ -4788,7 +4788,7 @@
       const firstName = (d.participants && d.participants[0]) || d.customerName || 'Kak';
       const partsStr = (d.participants || [firstName]).map((p, i) => `${i + 1}. ${p}`).join('\n');
       const extras = [];
-      if (d.includesMerch) extras.push(d.tier === 'vip' ? '2 Photocard & Poster Eksklusif (Ambil di Lokasi)' : '2 Photocard Eksklusif (Ambil di Lokasi)');
+      if (d.includesMerch) extras.push('2 Photocard Eksklusif (Ambil di Lokasi)');
       if ((parseInt(d.polaroidQty, 10) || 0) > 0) extras.push(`${parseInt(d.polaroidQty, 10)}x Foto Polaroid`);
       return (
         `Halo Kak ${firstName}! Pembayaran Tiket Nobar Anda sudah terkonfirmasi LUNAS ✅\n\n` +
@@ -4852,7 +4852,7 @@
         const W = 900;
         const participants = Array.isArray(d.participants) && d.participants.length ? d.participants : [d.customerName || 'Peserta'];
         const extras = [];
-        if (d.includesMerch) extras.push(isVip ? '2 Photocard & Poster Eksklusif' : '2 Photocard Eksklusif');
+        if (d.includesMerch) extras.push('2 Photocard Eksklusif');
         if ((parseInt(d.polaroidQty, 10) || 0) > 0) extras.push(`${parseInt(d.polaroidQty, 10)}x Foto Polaroid`);
 
         const detailRows = [

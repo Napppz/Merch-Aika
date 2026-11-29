@@ -48,7 +48,7 @@ const DEFAULT_NOBAR_CONFIG = {
   polaroidEnabled: true,
   pricePolaroid: 60000,
   maxPolaroidPerOrder: 10,
-  vipPerk: 'Duduk eksklusif tepat di samping Kak Aika (Kuota 2 Orang) + 2 Photocard dan Poster Eksklusif',
+  vipPerk: 'Duduk eksklusif tepat di samping Kak Aika (Kuota 2 Orang) + 2 Photocard Eksklusif',
   regularPerk: 'Postcard Freebies (@wutheringwave.id)',
   merchBundleDesc: '2 Photocard Eksklusif Aika Sesilia (Ambil di Lokasi)'
 };
@@ -1087,9 +1087,7 @@ module.exports = async function handler(req, res) {
 
           const tierMeta = TIER_DEFINITIONS[tier];
           const includesMerch = tierMeta.includesMerch;
-          const merchBundle = includesMerch
-            ? (tier === 'vip' ? '2 Photocard dan Poster Eksklusif Aika Sesilia (Ambil di Lokasi)' : config.merchBundleDesc)
-            : '';
+          const merchBundle = includesMerch ? (config.merchBundleDesc || '2 Photocard Eksklusif Aika Sesilia (Ambil di Lokasi)') : '';
 
           const orderId = await generateDailyInvoiceId(client);
           const ticketToken = generateNobarQrToken(orderId, storedEmail);
@@ -1122,9 +1120,7 @@ module.exports = async function handler(req, res) {
 
           const shipObj = {
             name: includesMerch
-              ? (tier === 'vip'
-                ? 'Ambil Tiket & Merch (2 Photocard dan Poster Eksklusif) di Lokasi Bioskop'
-                : 'Ambil Tiket & Merch (2 Photocard Eksklusif) di Lokasi Bioskop')
+              ? 'Ambil Tiket & Merch (2 Photocard Eksklusif) di Lokasi Bioskop'
               : 'Ambil Tiket di Lokasi Bioskop Saat Event',
             price: 0,
             paymentScheme: 'full',
@@ -1879,9 +1875,7 @@ module.exports = async function handler(req, res) {
         const verifiedTotal = ticketSubtotal + polaroidTotal;
         const tierMeta = TIER_DEFINITIONS[tier];
         const includesMerch = tierMeta.includesMerch;
-        const merchBundle = includesMerch
-          ? (tier === 'vip' ? '2 Photocard dan Poster Eksklusif Aika Sesilia (Ambil di Lokasi)' : config.merchBundleDesc)
-          : '';
+        const merchBundle = includesMerch ? (config.merchBundleDesc || '2 Photocard Eksklusif Aika Sesilia (Ambil di Lokasi)') : '';
 
         const orderId = await generateDailyInvoiceId(client);
         const timeoutMinutes = config.paymentTimeoutMinutes || DEFAULT_NOBAR_PAYMENT_TIMEOUT_MINUTES;
@@ -1917,9 +1911,7 @@ module.exports = async function handler(req, res) {
 
         const shipObj = {
           name: includesMerch
-              ? (tier === 'vip'
-                ? 'Ambil Tiket & Merch (2 Photocard dan Poster Eksklusif) di Lokasi Bioskop'
-                : 'Ambil Tiket & Merch (2 Photocard Eksklusif) di Lokasi Bioskop')
+              ? 'Ambil Tiket & Merch (2 Photocard Eksklusif) di Lokasi Bioskop'
               : 'Ambil Tiket di Lokasi Bioskop Saat Event',
           price: 0,
           paymentScheme: 'full',

@@ -484,6 +484,8 @@
     }
 
     .figma-tier-showcase {
+      position: relative;
+      overflow: hidden;
       background: linear-gradient(155deg, #063876 0%, #05205d 54%, #030948 100%);
       border: 1.5px solid rgba(147, 197, 253, 0.55);
       border-radius: 18px;
@@ -493,6 +495,52 @@
       transition: var(--transition);
       cursor: pointer;
       box-shadow: 0 14px 36px rgba(3, 18, 72, 0.42);
+    }
+
+    .figma-tier-showcase.is-soldout {
+      cursor: not-allowed;
+    }
+
+    .figma-tier-showcase.is-soldout:hover {
+      transform: none;
+    }
+
+    .figma-tier-showcase.is-soldout .figma-tier-header-row,
+    .figma-tier-showcase.is-soldout .figma-perks-list {
+      opacity: 0.45;
+      filter: saturate(0.7);
+    }
+
+    .figma-soldout-stamp {
+      display: none;
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      padding: 1rem;
+    }
+
+    .figma-tier-showcase.is-soldout .figma-soldout-stamp {
+      display: flex;
+    }
+
+    .figma-soldout-stamp-text {
+      font-family: var(--nobar-font);
+      font-size: clamp(2.4rem, 3.5vw, 3.45rem);
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      line-height: 0.95;
+      text-transform: uppercase;
+      color: #ff453a;
+      transform: rotate(-18deg);
+      text-align: center;
+      white-space: nowrap;
+      text-shadow:
+        0 6px 22px rgba(0, 0, 0, 0.78),
+        0 0 28px rgba(255, 69, 58, 0.35);
+      user-select: none;
     }
 
     .figma-tier-showcase:hover {
@@ -2036,8 +2084,9 @@
 
       <div class="figma-compare-grid">
         <!-- Card 1: Tiket Regular -->
-        <div class="figma-tier-showcase"
-          onclick="selectNobarTier('regular'); smoothScrollToSection('beliTiketSection');">
+        <div class="figma-tier-showcase" id="cmpCard-regular"
+          onclick="if(!this.classList.contains('is-soldout')){ selectNobarTier('regular'); smoothScrollToSection('beliTiketSection'); }">
+          <div class="figma-soldout-stamp" aria-hidden="true"><span class="figma-soldout-stamp-text">SOLD OUT</span></div>
           <div class="figma-tier-header-row">
             <div class="figma-tier-top">
               <img src="images/nobar/ticket-regular.svg" alt="" width="54" height="44" class="figma-tier-icon-filter" />
@@ -2052,20 +2101,23 @@
             </div>
             <div class="figma-perk-item">
               <img src="images/nobar/perk-postcard.svg" alt="" width="27" height="26" class="figma-perk-icon" />
-              <span id="cmpDesc-regular">Postcard Freebies spesial Your Name &times; WuWa (*dari @wutheringwave.id) <em
-                  class="perk-wip">WIP</em></span>
+              <span id="cmpDesc-regular">Postcard Freebies spesial Your Name &times; WuWa (*dari @wutheringwave.id)</span>
             </div>
             <div class="figma-perk-item">
               <img src="images/nobar/perk-giveaway.svg" alt="" width="26" height="26" class="figma-perk-icon" />
               <span>Tiket Giveaway Hadiah Spesial</span>
             </div>
+            <div class="figma-perk-item">
+              <img src="images/nobar/perk-voucher.svg" alt="" width="27" height="22" class="figma-perk-icon" />
+              <span>Voucher Diskon VibeMax</span>
+            </div>
           </div>
-          <div class="figma-tier-footnote">*Work in Progress // Reveal minggu depan</div>
         </div>
 
         <!-- Card 2: Tiket Regular+ -->
-        <div class="figma-tier-showcase plus-showcase"
-          onclick="selectNobarTier('regular_merch'); smoothScrollToSection('beliTiketSection');">
+        <div class="figma-tier-showcase plus-showcase" id="cmpCard-regular_merch"
+          onclick="if(!this.classList.contains('is-soldout')){ selectNobarTier('regular_merch'); smoothScrollToSection('beliTiketSection'); }">
+          <div class="figma-soldout-stamp" aria-hidden="true"><span class="figma-soldout-stamp-text">SOLD OUT</span></div>
           <div class="figma-tier-header-row">
             <div class="figma-tier-top">
               <img src="images/nobar/ticket-plus-badge.svg" alt="" width="54" height="50" class="figma-tier-icon-raw" />
@@ -2080,13 +2132,11 @@
             </div>
             <div class="figma-perk-item">
               <img src="images/nobar/perk-postcard.svg" alt="" width="27" height="26" class="figma-perk-icon" />
-              <span>Postcard Freebies spesial Your Name &times; WuWa (*dari @wutheringwave.id) <em
-                  class="perk-wip">WIP</em></span>
+              <span>Postcard Freebies spesial Your Name &times; WuWa (*dari @wutheringwave.id)</span>
             </div>
             <div class="figma-perk-item">
               <img src="images/nobar/perk-poster.svg" alt="" width="23" height="27" class="figma-perk-icon" />
-              <span>Poster Eksklusif A4 spesial Your Name &times; WuWa (*dari @wutheringwave.id) <em
-                  class="perk-wip">WIP</em></span>
+              <span>Poster Eksklusif A4 spesial Your Name &times; WuWa (*dari @wutheringwave.id)</span>
             </div>
             <div class="figma-perk-item">
               <img src="images/nobar/perk-merch.svg" alt="" width="27" height="27" class="figma-perk-icon" />
@@ -2096,13 +2146,17 @@
               <img src="images/nobar/perk-giveaway.svg" alt="" width="26" height="26" class="figma-perk-icon" />
               <span>Tiket Giveaway Hadiah Spesial</span>
             </div>
+            <div class="figma-perk-item">
+              <img src="images/nobar/perk-voucher.svg" alt="" width="27" height="22" class="figma-perk-icon" />
+              <span>Voucher Diskon VibeMax</span>
+            </div>
           </div>
-          <div class="figma-tier-footnote">*Work in Progress // Reveal minggu depan</div>
         </div>
 
         <!-- Card 3: Tiket VIP -->
-        <div class="figma-tier-showcase vip-showcase"
-          onclick="selectNobarTier('vip'); smoothScrollToSection('beliTiketSection');">
+        <div class="figma-tier-showcase vip-showcase" id="cmpCard-vip"
+          onclick="if(!this.classList.contains('is-soldout')){ selectNobarTier('vip'); smoothScrollToSection('beliTiketSection'); }">
+          <div class="figma-soldout-stamp" aria-hidden="true"><span class="figma-soldout-stamp-text">SOLD OUT</span></div>
           <div class="figma-tier-header-row">
             <div class="figma-tier-top">
               <img src="images/nobar/ticket-vip-crown.svg" alt="" width="56" height="44" class="figma-tier-icon-raw" />
@@ -2117,17 +2171,15 @@
             </div>
             <div class="figma-perk-item">
               <img src="images/nobar/perk-postcard.svg" alt="" width="27" height="26" class="figma-perk-icon" />
-              <span>Postcard Freebies spesial Your Name &times; WuWa (*dari @wutheringwave.id) <em
-                  class="perk-wip">WIP</em></span>
+              <span>Postcard Freebies spesial Your Name &times; WuWa (*dari @wutheringwave.id)</span>
             </div>
             <div class="figma-perk-item">
               <img src="images/nobar/perk-poster.svg" alt="" width="23" height="27" class="figma-perk-icon" />
-              <span>Poster Eksklusif A4 Spesial Your Name &times; WuWa (*dari @wutheringwave.id) <em
-                  class="perk-wip">WIP</em></span>
+              <span>Poster Eksklusif A4 Spesial Your Name &times; WuWa (*dari @wutheringwave.id)</span>
             </div>
             <div class="figma-perk-item">
               <img src="images/nobar/perk-merch.svg" alt="" width="27" height="27" class="figma-perk-icon" />
-              <span id="cmpMerchVip">2 Photocard dan Poster Eksklusif (*dari Aika Sesilia)</span>
+              <span id="cmpMerchVip">2 Photocard Eksklusif (*dari Aika Sesilia)</span>
             </div>
             <div class="figma-perk-item">
               <img src="images/nobar/perk-chair.svg" alt="" width="18" height="28" class="figma-perk-icon" />
@@ -2141,8 +2193,11 @@
               <img src="images/nobar/perk-giveaway.svg" alt="" width="26" height="26" class="figma-perk-icon" />
               <span>Tiket Giveaway Hadiah Spesial</span>
             </div>
+            <div class="figma-perk-item">
+              <img src="images/nobar/perk-voucher.svg" alt="" width="27" height="22" class="figma-perk-icon" />
+              <span>Voucher Diskon VibeMax</span>
+            </div>
           </div>
-          <div class="figma-tier-footnote">*Work in Progress // Reveal minggu depan</div>
         </div>
       </div>
     </section>
@@ -3528,9 +3583,7 @@
       if (selectedTier === 'regular_merch' || selectedTier === 'vip') {
         merchRow.style.display = 'flex';
         document.getElementById('summaryMerchDesc').textContent = nobarConfig.merchBundleDesc || '2 Photocard Eksklusif';
-        document.getElementById('summaryMerchDesc').textContent = selectedTier === 'vip'
-          ? '2 Photocard dan Poster Eksklusif (Ambil di Lokasi)'
-          : (nobarConfig.merchBundleDesc || '2 Photocard Eksklusif');
+        document.getElementById('summaryMerchDesc').textContent = nobarConfig.merchBundleDesc || '2 Photocard Eksklusif';
       } else {
         merchRow.style.display = 'none';
       }
@@ -3713,7 +3766,14 @@
       document.getElementById('tierPrice-regular_merch').textContent = formatIdrLabel(nobarConfig.priceRegularMerch);
       document.getElementById('tierPrice-vip').textContent = formatIdrLabel(nobarConfig.priceVip);
 
-      // Comparison card descriptions stay clean to match the showcase layout
+      // Showcase Cards Dynamic SOLD OUT Stamp
+      const cmpReg = document.getElementById('cmpCard-regular');
+      const cmpPlus = document.getElementById('cmpCard-regular_merch');
+      const cmpVip = document.getElementById('cmpCard-vip');
+      if (cmpReg) cmpReg.classList.toggle('is-soldout', Boolean(nobarStats.isRegularSoldOut));
+      if (cmpPlus) cmpPlus.classList.toggle('is-soldout', Boolean(nobarStats.isRegularSoldOut));
+      if (cmpVip) cmpVip.classList.toggle('is-soldout', Boolean(nobarStats.isVipSoldOut));
+
       // Step 01 Availability Badges
       const vipCard = document.getElementById('tierCard-vip');
       const vipBadge = document.getElementById('tierBadge-vip');
