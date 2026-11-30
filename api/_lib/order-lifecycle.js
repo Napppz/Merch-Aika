@@ -1,5 +1,6 @@
 const db = require('./_db');
 const { invalidateCache } = require('./cache');
+const { collectOrderProofUrls, deletePaymentProofUrls } = require('./r2-storage');
 
 const UNPAID_ORDER_EXPIRY_HOURS = 24;
 const DEFAULT_NOBAR_PAYMENT_TIMEOUT_MINUTES = 45;
@@ -199,9 +200,9 @@ async function expireStalePendingOrders({ force = false, maxAgeHours = UNPAID_OR
       ? Math.max(10, Math.min(1440, Number(maxNobarMinutes)))
       : await getNobarPaymentTimeoutMinutes(db);
 
-    const cancelledIds = await db.withTransaction(async (client) => {
+    const expiryOutcome = await db.withTransaction(async (client) => {
       const staleRes = await client.query(
-        `SELECT id, items, status, shipping, date
+        `SELECT id, items, status, shipping, payment_proof, pelunasan_proof, date
          FROM orders
          WHERE status = 'pending'
            AND (payment_proof IS NULL OR payment_proof = '')
@@ -215,10 +216,11 @@ async function expireStalePendingOrders({ force = false, maxAgeHours = UNPAID_OR
       );
 
       if (!staleRes.rows.length) {
-        return [];
+        return { ids: [], proofUrls: [] };
       }
 
       const ids = [];
+      const proofUrls = [];
       const checkNowMs = Date.now();
 
       for (const order of staleRes.rows) {
@@ -245,9 +247,11 @@ async function expireStalePendingOrders({ force = false, maxAgeHours = UNPAID_OR
           }
         }
 
+        proofUrls.push(...collectOrderProofUrls(order));
+
         await client.query(
           `UPDATE orders
-           SET status = 'cancelled', updated_at = NOW()
+           SET status = 'cancelled', payment_proof = NULL, pelunasan_proof = NULL, updated_at = NOW()
            WHERE id = $1`,
           [order.id]
         );
@@ -284,8 +288,13 @@ async function expireStalePendingOrders({ force = false, maxAgeHours = UNPAID_OR
         ids.push(order.id);
       }
 
-      return ids;
+      return { ids, proofUrls };
     });
+
+    const cancelledIds = expiryOutcome.ids;
+    if (expiryOutcome.proofUrls.length > 0) {
+      await deletePaymentProofUrls(expiryOutcome.proofUrls);
+    }
 
     if (cancelledIds.length > 0) {
       invalidateCache('products_*');

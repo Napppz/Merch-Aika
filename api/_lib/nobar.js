@@ -3,7 +3,13 @@ const { requireAdmin, requireFullAdmin, verifyAdminToken } = require('./admin-au
 const { verifyUserAuth } = require('./user-auth');
 const env = require('./env');
 const { getRequiredEnv } = env;
-const { hasR2Config, parseDataUrlImage, uploadImageBuffer } = require('./r2-storage');
+const {
+  hasR2Config,
+  parseDataUrlImage,
+  uploadImageBuffer,
+  collectOrderProofUrls,
+  deletePaymentProofUrls
+} = require('./r2-storage');
 const {
   DEFAULT_NOBAR_PAYMENT_TIMEOUT_MINUTES,
   escapeHtml,
@@ -821,25 +827,33 @@ module.exports = async function handler(req, res) {
         const activeConfig = await getNobarConfig(db);
         const targetEventId = String(body.eventId || activeConfig.eventId || LEGACY_EVENT_ID).trim();
 
-        const deletedCount = await db.withTransaction(async (client) => {
+        const deleteResult = await db.withTransaction(async (client) => {
           await client.query("SELECT pg_advisory_xact_lock(hashtext('nobar:ticket_booking'))");
           const rowsRes = await client.query(
-            `SELECT id, shipping FROM orders WHERE shipping::text LIKE '%"isNobar"%'`
+            `SELECT id, payment_proof, pelunasan_proof, shipping FROM orders WHERE shipping::text LIKE '%"isNobar"%'`
           );
           const idsToDelete = [];
+          const proofUrls = [];
           for (const row of rowsRes.rows) {
             const ship = parseShippingObj(row.shipping);
             if (!ship.isNobar || !ship.nobarTicket) continue;
             const ticketEvId = String(ship.nobarTicket.eventId || (ship.nobarTicket.eventSnapshot && ship.nobarTicket.eventSnapshot.eventId) || LEGACY_EVENT_ID).trim();
             if (targetEventId === 'all' || ticketEvId === targetEventId) {
               idsToDelete.push(row.id);
+              proofUrls.push(...collectOrderProofUrls(row));
             }
           }
           if (idsToDelete.length > 0) {
             await client.query('DELETE FROM orders WHERE id = ANY($1::text[])', [idsToDelete]);
           }
-          return idsToDelete.length;
+          return { deletedCount: idsToDelete.length, proofUrls };
         });
+
+        if (deleteResult.proofUrls.length > 0) {
+          await deletePaymentProofUrls(deleteResult.proofUrls);
+        }
+
+        const deletedCount = deleteResult.deletedCount;
 
         return res.status(200).json({
           success: true,
@@ -949,24 +963,32 @@ module.exports = async function handler(req, res) {
           await saveNobarEventsArchive(client, archiveList.filter(ev => ev.eventId !== targetEventId));
 
           let deletedOrders = 0;
+          const proofUrls = [];
           if (alsoDeleteOrders) {
             const rowsRes = await client.query(
-              `SELECT id, shipping FROM orders WHERE shipping::text LIKE '%"isNobar"%'`
+              `SELECT id, payment_proof, pelunasan_proof, shipping FROM orders WHERE shipping::text LIKE '%"isNobar"%'`
             );
             const idsToDelete = [];
             for (const row of rowsRes.rows) {
               const ship = parseShippingObj(row.shipping);
               if (!ship.isNobar || !ship.nobarTicket) continue;
               const ticketEvId = String(ship.nobarTicket.eventId || (ship.nobarTicket.eventSnapshot && ship.nobarTicket.eventSnapshot.eventId) || LEGACY_EVENT_ID).trim();
-              if (ticketEvId === targetEventId) idsToDelete.push(row.id);
+              if (ticketEvId === targetEventId) {
+                idsToDelete.push(row.id);
+                proofUrls.push(...collectOrderProofUrls(row));
+              }
             }
             if (idsToDelete.length > 0) {
               await client.query('DELETE FROM orders WHERE id = ANY($1::text[])', [idsToDelete]);
               deletedOrders = idsToDelete.length;
             }
           }
-          return { title: matched.eventTitle, deletedOrders };
+          return { title: matched.eventTitle, deletedOrders, proofUrls };
         });
+
+        if (outcome.proofUrls && outcome.proofUrls.length > 0) {
+          await deletePaymentProofUrls(outcome.proofUrls);
+        }
 
         return res.status(200).json({
           success: true,

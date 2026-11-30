@@ -6,6 +6,7 @@ const { getRequiredEnv } = env;
 const { invalidateCache } = require('./cache');
 const { resolveShippingCost } = require('./shipping-rates');
 const { generateNobarQrToken, generateNobarQrPngBuffer } = require('./nobar-qr');
+const { collectOrderProofUrls, deletePaymentProofUrls } = require('./r2-storage');
 const {
   escapeHtml,
   dispatchBackgroundTask,
@@ -1367,21 +1368,27 @@ module.exports = async (req, res) => {
       const adminUser = requireAdmin(req, res);
       if (!adminUser) return;
       const { id } = req.query;
+      let proofUrlsToDelete = [];
+
       if (id === 'ALL') {
         if (adminUser.role === 'nobar_admin') {
           return res.status(403).json({ error: 'Admin Nobar tidak diizinkan menghapus seluruh pesanan toko.' });
         }
+        const rowsRes = await db.query('SELECT payment_proof, pelunasan_proof, shipping FROM orders');
+        proofUrlsToDelete = rowsRes.rows.flatMap(collectOrderProofUrls);
         await db.query('DELETE FROM order_status_history').catch(() => {});
         await db.query('DELETE FROM orders');
       } else if (id === 'ALL_NOBAR') {
+        const rowsRes = await db.query(`SELECT payment_proof, pelunasan_proof, shipping FROM orders WHERE shipping::text LIKE '%"isNobar"%'`);
+        proofUrlsToDelete = rowsRes.rows.flatMap(collectOrderProofUrls);
         await db.query(
           `DELETE FROM order_status_history
            WHERE order_id IN (SELECT id FROM orders WHERE shipping::text LIKE '%"isNobar"%')`
         ).catch(() => {});
         await db.query(`DELETE FROM orders WHERE shipping::text LIKE '%"isNobar"%'`);
       } else {
+        const checkRes = await db.query('SELECT payment_proof, pelunasan_proof, shipping FROM orders WHERE id = $1', [id]);
         if (adminUser.role === 'nobar_admin') {
-          const checkRes = await db.query('SELECT shipping FROM orders WHERE id = $1', [id]);
           if (!checkRes.rows.length) {
             return res.status(404).json({ error: 'Pesanan tidak ditemukan' });
           }
@@ -1395,8 +1402,13 @@ module.exports = async (req, res) => {
             return res.status(403).json({ error: 'Admin Nobar hanya dapat menghapus pesanan tiket Nobar.' });
           }
         }
+        proofUrlsToDelete = checkRes.rows.flatMap(collectOrderProofUrls);
         await db.query('DELETE FROM order_status_history WHERE order_id = $1', [id]).catch(() => {});
         await db.query('DELETE FROM orders WHERE id = $1', [id]);
+      }
+
+      if (proofUrlsToDelete.length > 0) {
+        await deletePaymentProofUrls(proofUrlsToDelete);
       }
       return res.status(200).json({ success: true });
     }

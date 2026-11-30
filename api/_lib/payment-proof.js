@@ -1,6 +1,6 @@
 const db = require('./_db');
 const { createMailTransport, getRequiredEnv } = require('./env');
-const { parseDataUrlImage, uploadImageBuffer } = require('./r2-storage');
+const { parseDataUrlImage, uploadImageBuffer, deletePaymentProofUrls } = require('./r2-storage');
 const { requireUserOrAdmin } = require('./user-auth');
 const {
   escapeHtml,
@@ -206,6 +206,7 @@ module.exports = async (req, res) => {
         nextShip.pelunasanUploadedAt = new Date().toISOString();
         delete nextShip.pelunasanRejectNote;
 
+        const oldPelunasanProof = lockedRow.pelunasan_proof || null;
         const { rows } = await client.query(
           `UPDATE orders
            SET pelunasan_proof = $1, shipping = $2, updated_at = NOW()
@@ -225,6 +226,9 @@ module.exports = async (req, res) => {
             : 'Bukti pelunasan sisa 50% diunggah (menunggu verifikasi admin)'
         });
 
+        if (oldPelunasanProof && oldPelunasanProof !== paymentProofValue) {
+          rows[0]._replacedProofUrl = oldPelunasanProof;
+        }
         return rows[0];
       }
 
@@ -245,6 +249,7 @@ module.exports = async (req, res) => {
         nextShip.nobarTicket.paymentUploadedAt = new Date().toISOString();
       }
 
+      const oldInitialProof = lockedRow.payment_proof || null;
       const { rows } = await client.query(
         `UPDATE orders
          SET status = 'payment_pending', payment_proof = $1, shipping = $2, updated_at = NOW()
@@ -264,8 +269,18 @@ module.exports = async (req, res) => {
           : 'Bukti pembayaran diunggah (menunggu verifikasi admin)'
       });
 
+      if (oldInitialProof && oldInitialProof !== paymentProofValue) {
+        rows[0]._replacedProofUrl = oldInitialProof;
+      }
+
       return rows[0];
     });
+
+    if (order && order._replacedProofUrl) {
+      const replacedProofUrl = order._replacedProofUrl;
+      delete order._replacedProofUrl;
+      await deletePaymentProofUrls([replacedProofUrl]);
+    }
 
     // 7. Kirim email ke Admin & Pembeli secara paralel di belakang layar (non-blocking & HTML-escaped)
     const recipientEmail = order.email || email;

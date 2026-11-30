@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const { S3Client, PutObjectCommand } = require('@aws-sdk/client-s3');
+const { S3Client, PutObjectCommand, DeleteObjectsCommand } = require('@aws-sdk/client-s3');
 
 const ALLOWED_IMAGE_TYPES = {
   'image/jpeg': 'jpg',
@@ -161,10 +161,92 @@ function parseDataUrlImage(dataUrl) {
   return { mimeType: verifiedMime, buffer };
 }
 
+function extractPaymentProofKeyFromUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed || trimmed.startsWith('data:')) return null;
+
+  let pathname = '';
+  try {
+    const parsed = new URL(trimmed);
+    pathname = decodeURIComponent(parsed.pathname || '').replace(/^\/+/, '');
+  } catch (_) {
+    pathname = trimmed.replace(/^\/+/, '').split('?')[0].split('#')[0];
+  }
+
+  // Keamanan ekstra: hanya izinkan hapus otomatis di folder payment-proofs/
+  // agar tidak pernah menyentuh folder products/, settings/, atau avatars/
+  if (!pathname.startsWith('payment-proofs/') || pathname.includes('..')) {
+    return null;
+  }
+  return pathname;
+}
+
+function collectOrderProofUrls(orderRow) {
+  if (!orderRow || typeof orderRow !== 'object') return [];
+  const urls = [];
+  if (orderRow.payment_proof) urls.push(orderRow.payment_proof);
+  if (orderRow.pelunasan_proof) urls.push(orderRow.pelunasan_proof);
+  let ship = {};
+  try {
+    ship = typeof orderRow.shipping === 'string'
+      ? JSON.parse(orderRow.shipping || '{}')
+      : (orderRow.shipping || {});
+  } catch (_) {
+    ship = {};
+  }
+  if (ship && ship.paymentProof) urls.push(ship.paymentProof);
+  if (ship && ship.pelunasanProof) urls.push(ship.pelunasanProof);
+  return urls;
+}
+
+async function deletePaymentProofUrls(urls = []) {
+  const uniqueKeys = [...new Set(
+    (Array.isArray(urls) ? urls : [urls])
+      .map(extractPaymentProofKeyFromUrl)
+      .filter(Boolean)
+  )];
+
+  if (!uniqueKeys.length || !hasR2Config()) {
+    return { skipped: !hasR2Config(), requested: uniqueKeys.length, deleted: 0 };
+  }
+
+  let deleted = 0;
+  try {
+    const client = getR2Client();
+    const bucket = getBucketName();
+    for (let i = 0; i < uniqueKeys.length; i += 1000) {
+      const chunk = uniqueKeys.slice(i, i + 1000);
+      const res = await client.send(new DeleteObjectsCommand({
+        Bucket: bucket,
+        Delete: {
+          Objects: chunk.map(Key => ({ Key })),
+          Quiet: true
+        }
+      }));
+      const errCount = Array.isArray(res && res.Errors) ? res.Errors.length : 0;
+      deleted += Math.max(0, chunk.length - errCount);
+      if (errCount > 0) {
+        console.warn('[R2 Cleanup] Partial delete errors:', res.Errors);
+      }
+    }
+    if (deleted > 0) {
+      console.log(`[R2 Cleanup] Deleted ${deleted} payment proof object(s) from R2.`);
+    }
+    return { skipped: false, requested: uniqueKeys.length, deleted };
+  } catch (err) {
+    console.warn('[R2 Cleanup] Failed to delete payment proof objects:', err.message);
+    return { skipped: false, requested: uniqueKeys.length, deleted, error: err.message };
+  }
+}
+
 module.exports = {
   ALLOWED_IMAGE_TYPES,
   MAX_IMAGE_SIZE_BYTES,
   buildPublicUrl,
+  collectOrderProofUrls,
+  deletePaymentProofUrls,
+  extractPaymentProofKeyFromUrl,
   hasR2Config,
   parseDataUrlImage,
   uploadImageBuffer,
