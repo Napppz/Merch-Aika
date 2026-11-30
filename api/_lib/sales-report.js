@@ -10,10 +10,10 @@ module.exports = async (req, res) => {
       const year = req.query.year || new Date().getFullYear();
       const format = req.query.format || 'json'; // json, csv, excel
 
-      // Fetch all paid/completed orders for the year (include paid, shipped, completed)
+      // Fetch all paid/completed product orders for the year (exclude Nobar tickets)
       const result = await query(
         `SELECT 
-          id, items, total, date, status
+          id, items, shipping, total, date, status
          FROM orders 
          WHERE status IN ('paid', 'shipped', 'completed') 
          AND EXTRACT(YEAR FROM date) = $1
@@ -30,9 +30,14 @@ module.exports = async (req, res) => {
         monthlyReport[m] = {};
       }
 
-      // Parse and aggregate data
+      // Parse and aggregate data (khusus produk toko, bukan tiket Nobar)
       result.rows.forEach(order => {
         try {
+          const ship = typeof order.shipping === 'string'
+            ? JSON.parse(order.shipping || '{}')
+            : (order.shipping || {});
+          if (ship && (ship.isNobar || ship.nobarTicket)) return;
+
           const items = Array.isArray(order.items) ? order.items : 
                        typeof order.items === 'string' ? JSON.parse(order.items) : [];
           

@@ -2404,7 +2404,6 @@
       <div class="modal-footer" style="flex-wrap:wrap;gap:0.5rem;">
         <button class="btn-del" id="deleteOrderModalBtn" style="display:none;margin-right:auto;">🗑 Hapus
           Pesanan</button>
-        <button class="btn-edit" id="downloadOrderExcelBtn" style="display:none">Excel Invoice</button>
         <button class="btn-ghost" onclick="closeOrderModal()">Tutup</button>
         <button class="btn-primary" id="markPaidBtn">💾 Update Status</button>
       </div>
@@ -2987,10 +2986,22 @@
       if (sidebar && sidebar.classList.contains('open')) toggleMobileMenu();
     }
 
+    function isNobarOrderRecord(order) {
+      if (!order) return false;
+      let shipObj = {};
+      try {
+        shipObj = typeof order.shipping === 'string' ? JSON.parse(order.shipping) : (order.shipping || {});
+      } catch (_) {
+        shipObj = {};
+      }
+      return Boolean(shipObj && (shipObj.isNobar || shipObj.nobarTicket));
+    }
+
     // ── DASHBOARD ──
     async function renderDashboard() {
       if (isNobarAdmin) return;
-      const orders = await Orders.getAll();
+      const allOrders = await Orders.getAll();
+      const orders = allOrders.filter(o => !isNobarOrderRecord(o));
       const products = await Products.getAll();
       const revenueStatuses = new Set(['paid', 'shipped', 'completed']);
       const revenueOrders = orders.filter(o => revenueStatuses.has(o.status));
@@ -5203,7 +5214,7 @@
     async function renderOrders(filter = 'all') {
       if (isNobarAdmin) return;
       currentOrderFilter = filter;
-      let orders = await Orders.getAll();
+      let orders = (await Orders.getAll()).filter(o => !isNobarOrderRecord(o));
       if (filter !== 'all') orders = orders.filter(o => o.status === filter);
       orders = [...orders].reverse();
 
@@ -5254,7 +5265,6 @@
       </td>
       <td>
         <div class="action-btns">
-          <button class="btn-edit" data-oid="${safeOid}" onclick="downloadOrderInvoice(this.dataset.oid, 'excel')">Excel</button>
           <button class="btn-edit" data-oid="${safeOid}" onclick="viewOrder(this.dataset.oid)">👁 Detail</button>
           <button class="btn-del" data-oid="${safeOid}" onclick="deleteOrder(this.dataset.oid)">🗑 Hapus</button>
         </div>
@@ -5302,31 +5312,6 @@
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
         showToast('✅ Berhasil mengunduh CSV semua pesanan!');
-      } catch (err) {
-        showToast('❌ ' + err.message);
-      }
-    }
-
-    async function downloadOrderInvoice(orderId, format = 'excel') {
-      try {
-        const query = new URLSearchParams({ id: orderId, format: 'excel' });
-        const res = await adminFetch(`/api/order-export?${query.toString()}`);
-        if (!res.ok) {
-          const errorData = await res.json().catch(() => ({}));
-          throw new Error(errorData.error || 'Gagal mengunduh invoice');
-        }
-
-        const blob = await res.blob();
-        const url = URL.createObjectURL(blob);
-        const downloadName = `invoice-${orderId}.xls`;
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = downloadName;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
-        showToast('✅ Invoice Excel berhasil diunduh');
       } catch (err) {
         showToast('❌ ' + err.message);
       }
@@ -5598,11 +5583,6 @@
           delModalBtn.textContent = isNobarOrder ? '🗑 Hapus Tiket' : '🗑 Hapus Pesanan';
           delModalBtn.onclick = () => deleteOrder(order.id, true);
         }
-        const excelBtn = document.getElementById('downloadOrderExcelBtn');
-        if (excelBtn) {
-          excelBtn.style.display = 'inline-flex';
-          excelBtn.onclick = () => downloadOrderInvoice(order.id, 'excel');
-        }
         const btn = document.getElementById('markPaidBtn');
         btn.textContent = isNobarOrder ? '💾 Simpan Status Tiket & Kirim Email' : '💾 Update Status & Kirim Email';
         btn.onclick = async () => {
@@ -5780,11 +5760,6 @@
 
     function closeOrderModal() {
       document.getElementById('orderModal').classList.remove('show');
-      const excelBtn = document.getElementById('downloadOrderExcelBtn');
-      if (excelBtn) {
-        excelBtn.style.display = 'none';
-        excelBtn.onclick = null;
-      }
       const delModalBtn = document.getElementById('deleteOrderModalBtn');
       if (delModalBtn) {
         delModalBtn.style.display = 'none';

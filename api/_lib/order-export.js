@@ -382,7 +382,7 @@ module.exports = async (req, res) => {
     return res.status(400).json({ error: 'Format tidak didukung' });
   }
 
-  // EXPORT CSV UNTUK SEMUA ORDER (ATAU FILTER STATUS)
+  // EXPORT CSV UNTUK SEMUA ORDER PRODUK (TIDAK TERMASUK TIKET NOBAR)
   let querySql = `SELECT ${ORDER_DETAIL_COLUMNS} FROM orders`;
   const queryParams = [];
 
@@ -394,7 +394,11 @@ module.exports = async (req, res) => {
   querySql += ` ORDER BY date DESC`;
 
   const { rows } = await db.query(querySql, queryParams);
-  const csv = buildAllOrdersCsv(rows);
+  const productOrdersOnly = rows.filter(row => {
+    const norm = normalizeOrder(row);
+    return !Boolean(norm.shipping && (norm.shipping.isNobar || norm.shipping.nobarTicket));
+  });
+  const csv = buildAllOrdersCsv(productOrdersOnly);
   const dateStr = new Date().toISOString().slice(0, 10);
   const filename = (status && status !== 'all') 
     ? `pesanan-${status}-aika-${dateStr}.csv` 
