@@ -60,12 +60,12 @@ function extractPublicProductImage(product) {
 function buildUserNotificationEmail({ user, templateType, product, subject, message }) {
   const safeName = escapeHtml(user.username || 'Kak');
   const safeMessageHtml = escapeHtml(message || '')
-    .replace(/\r\n|\r|\n/g, '<br>');
+    .replace(/\r\n|\r|\n/g, '<br />');
 
   const badgeMap = {
-    new_product: { text: '✨ PRODUK BARU TERSEDIA', bg: '#0284c7', color: '#ffffff' },
-    restock: { text: '📦 RESTOCK — STOK TERSEDIA KEMBALI', bg: '#16a34a', color: '#ffffff' },
-    custom: { text: '💌 PESAN DARI AIKA SESILIA STORE', bg: '#1e3a8a', color: '#7dd3fc' }
+    new_product: { text: 'PRODUK BARU TERSEDIA', bg: '#0284c7', color: '#ffffff' },
+    restock: { text: 'RESTOCK — STOK TERSEDIA KEMBALI', bg: '#16a34a', color: '#ffffff' },
+    custom: { text: 'INFO DARI AIKA SESILIA STORE', bg: '#0284c7', color: '#ffffff' }
   };
   const badge = badgeMap[templateType] || badgeMap.custom;
 
@@ -88,64 +88,95 @@ function buildUserNotificationEmail({ user, templateType, product, subject, mess
     productPlainText = `\nProduk: ${product.name}\nHarga: ${formatIdr(price)}${stock > 0 ? `\nStok tersedia: ${stock} pcs` : ''}\nLink Toko: ${shopUrl}\n`;
 
     productCardHtml = `
-      <div style="margin:20px 0;background:#071a3e;border:1px solid rgba(56,189,248,0.35);border-radius:14px;overflow:hidden;">
+      <table border="0" cellpadding="0" cellspacing="0" width="100%" bgcolor="#f8fafc" style="margin:20px 0;background-color:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;overflow:hidden;">
         ${prodImg ? `
-          <div style="background:#03091f;text-align:center;padding:12px;">
-            <img src="${escapeHtml(prodImg)}" alt="${safeProdName}" style="max-width:100%;max-height:260px;border-radius:10px;display:inline-block;object-fit:contain;" />
-          </div>
+          <tr>
+            <td align="center" bgcolor="#f1f5f9" style="background-color:#f1f5f9;padding:14px;">
+              <img src="${escapeHtml(prodImg)}" alt="${safeProdName}" style="max-width:100%;max-height:260px;border-radius:8px;display:block;margin:0 auto;object-fit:contain;" />
+            </td>
+          </tr>
         ` : ''}
-        <div style="padding:18px 20px;">
-          <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#38bdf8;margin-bottom:4px;">${safeCat}</div>
-          <div style="font-size:18px;font-weight:800;color:#ffffff;line-height:1.3;margin-bottom:8px;">${safeProdName}</div>
-          ${safeDesc ? `<div style="font-size:13px;color:#cbd5e1;line-height:1.5;margin-bottom:12px;">${safeDesc}</div>` : ''}
-          <div style="margin-bottom:14px;">
-            <span style="font-size:18px;font-weight:800;color:#4ade80;">${formatIdr(price)}</span>
-            ${oldPrice > price ? `<span style="font-size:13px;color:#94a3b8;text-decoration:line-through;margin-left:8px;">${formatIdr(oldPrice)}</span>` : ''}
-            ${stock > 0 ? `<span style="display:inline-block;margin-left:10px;background:rgba(34,197,94,0.18);color:#86efac;border:1px solid rgba(74,222,128,0.4);padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;">Stok: ${stock}</span>` : ''}
-          </div>
-          <a href="${escapeHtml(shopUrl)}" target="_blank" rel="noopener noreferrer"
-             style="display:inline-block;background:linear-gradient(135deg,#0284c7,#38bdf8);color:#ffffff;text-decoration:none;font-weight:800;font-size:14px;padding:11px 22px;border-radius:10px;">
-            Lihat &amp; Beli di Toko &rarr;
-          </a>
-        </div>
-      </div>
+        <tr>
+          <td style="padding:18px 20px;">
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:#0284c7;margin:0 0 4px 0;">${safeCat}</div>
+            <div style="font-size:18px;font-weight:800;color:#0f172a;line-height:1.35;margin:0 0 8px 0;">${safeProdName}</div>
+            ${safeDesc ? `<div style="font-size:13px;color:#475569;line-height:1.55;margin:0 0 12px 0;">${safeDesc}</div>` : ''}
+            <div style="margin:0 0 16px 0;">
+              <span style="font-size:18px;font-weight:800;color:#059669;">${formatIdr(price)}</span>
+              ${oldPrice > price ? `<span style="font-size:13px;color:#64748b;text-decoration:line-through;margin-left:8px;">${formatIdr(oldPrice)}</span>` : ''}
+              ${stock > 0 ? `<span style="display:inline-block;margin-left:10px;background-color:#dcfce7;color:#166534;border:1px solid #86efac;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;">Stok: ${stock}</span>` : ''}
+            </div>
+            <table border="0" cellpadding="0" cellspacing="0">
+              <tr>
+                <td align="center" bgcolor="#0284c7" style="background-color:#0284c7;border-radius:8px;">
+                  <a href="${escapeHtml(shopUrl)}" target="_blank" rel="noopener noreferrer"
+                     style="display:inline-block;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:11px 22px;border-radius:8px;">
+                    Lihat &amp; Beli di Toko &rarr;
+                  </a>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
     `;
   }
 
   const html = `
-<!DOCTYPE html>
-<html lang="id">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>
-<body style="margin:0;padding:0;background:#02081f;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#e2e8f0;">
-  <div style="max-width:580px;margin:0 auto;padding:24px 16px;">
-    <div style="background:linear-gradient(160deg,#08204d 0%,#041232 100%);border:1px solid rgba(56,189,248,0.28);border-radius:18px;overflow:hidden;">
-      <div style="padding:22px 24px 18px;border-bottom:1px solid rgba(56,189,248,0.18);text-align:center;">
-        <div style="font-size:18px;font-weight:800;color:#ffffff;letter-spacing:0.03em;">&#10022; Aika Sesilia Official Store</div>
-        <div style="margin-top:10px;">
-          <span style="display:inline-block;background:${badge.bg};color:${badge.color};font-size:11px;font-weight:800;letter-spacing:0.06em;padding:5px 12px;border-radius:999px;">
-            ${badge.text}
-          </span>
-        </div>
-      </div>
-      <div style="padding:24px;">
-        <p style="margin:0 0 12px;font-size:15px;color:#ffffff;">Halo, <strong>${safeName}</strong>!</p>
-        <div style="font-size:14px;line-height:1.65;color:#cbd5e1;margin-bottom:16px;">${safeMessageHtml}</div>
-        ${productCardHtml}
-        ${!product ? `
-          <div style="margin:20px 0 8px;">
-            <a href="${escapeHtml(shopUrl)}" target="_blank" rel="noopener noreferrer"
-               style="display:inline-block;background:linear-gradient(135deg,#0284c7,#38bdf8);color:#ffffff;text-decoration:none;font-weight:800;font-size:14px;padding:11px 22px;border-radius:10px;">
-              Kunjungi Aika Sesilia Store &rarr;
-            </a>
-          </div>
-        ` : ''}
-      </div>
-      <div style="padding:16px 24px;background:rgba(2,8,31,0.55);border-top:1px solid rgba(56,189,248,0.14);text-align:center;font-size:11px;color:#94a3b8;line-height:1.5;">
-        Email ini dikirim oleh Admin Aika Sesilia Official Store.<br>
-        <a href="${STORE_PUBLIC_URL}" style="color:#38bdf8;text-decoration:none;">www.merch-aika.my.id</a>
-      </div>
-    </div>
-  </div>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="id">
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="supported-color-schemes" content="light dark" />
+  <title>${escapeHtml(subject || 'Aika Sesilia Official Store')}</title>
+</head>
+<body bgcolor="#f4f7fa" style="margin:0;padding:0;background-color:#f4f7fa;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1e293b;">
+  <table border="0" cellpadding="0" cellspacing="0" width="100%" bgcolor="#f4f7fa" style="table-layout:fixed;background-color:#f4f7fa;padding:24px 12px;">
+    <tr>
+      <td align="center">
+        <table border="0" cellpadding="0" cellspacing="0" width="100%" bgcolor="#ffffff" style="max-width:560px;background-color:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e2e8f0;">
+          <tr>
+            <td align="center" bgcolor="#0f172a" style="background-color:#0f172a;padding:24px 20px;border-bottom:3px solid #0284c7;">
+              <div style="margin:0;color:#ffffff;font-size:20px;font-weight:800;letter-spacing:0.5px;">&#10022; AIKA SESILIA</div>
+              <div style="margin:4px 0 12px 0;color:#38bdf8;font-size:12px;font-weight:600;">Official Merchandise Store</div>
+              <span style="display:inline-block;background-color:${badge.bg};color:${badge.color};font-size:11px;font-weight:700;letter-spacing:0.6px;padding:5px 12px;border-radius:999px;">
+                ${badge.text}
+              </span>
+            </td>
+          </tr>
+          <tr>
+            <td bgcolor="#ffffff" style="background-color:#ffffff;padding:28px 24px 22px 24px;">
+              <p style="margin:0 0 14px 0;font-size:16px;font-weight:700;color:#0f172a;line-height:1.4;">Halo, ${safeName}!</p>
+              <p style="margin:0 0 16px 0;font-size:14px;line-height:1.65;color:#334155;">${safeMessageHtml}</p>
+              ${productCardHtml}
+              ${!product ? `
+                <table border="0" cellpadding="0" cellspacing="0" style="margin:20px 0 6px 0;">
+                  <tr>
+                    <td align="center" bgcolor="#0284c7" style="background-color:#0284c7;border-radius:8px;">
+                      <a href="${escapeHtml(shopUrl)}" target="_blank" rel="noopener noreferrer"
+                         style="display:inline-block;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:11px 22px;border-radius:8px;">
+                        Kunjungi Aika Sesilia Store &rarr;
+                      </a>
+                    </td>
+                  </tr>
+                </table>
+              ` : ''}
+            </td>
+          </tr>
+          <tr>
+            <td align="center" bgcolor="#f8fafc" style="background-color:#f8fafc;padding:16px 20px;border-top:1px solid #e2e8f0;">
+              <p style="margin:0;font-size:12px;color:#64748b;line-height:1.5;">
+                Email ini dikirim oleh Admin Aika Sesilia Official Store.<br />
+                <a href="${STORE_PUBLIC_URL}" style="color:#0284c7;text-decoration:none;font-weight:600;">www.merch-aika.my.id</a>
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
 </body>
 </html>`.trim();
 
