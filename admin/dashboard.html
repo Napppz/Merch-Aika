@@ -622,6 +622,58 @@
       box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.25);
     }
 
+    .user-email-panel {
+      background: rgba(3, 9, 31, 0.62);
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      border-radius: 12px;
+      padding: 1rem;
+      margin-bottom: 1.1rem;
+    }
+
+    .user-email-tpl-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.5rem;
+      margin-bottom: 0.8rem;
+    }
+
+    .user-email-tpl-btn {
+      padding: 0.52rem 0.6rem;
+      border-radius: 9px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(15, 23, 42, 0.65);
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: var(--transition);
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .user-email-tpl-btn.active {
+      border-color: var(--aqua);
+      background: rgba(41, 182, 246, 0.18);
+      color: #e0f2fe;
+    }
+
+    .user-email-prod-preview {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.6rem 0.75rem;
+      border-radius: 9px;
+      background: rgba(7, 26, 62, 0.72);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      margin-top: 0.5rem;
+    }
+
+    @media (max-width: 560px) {
+      .user-email-tpl-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
     .manual-wa-grid-tier {
       display: grid;
       grid-template-columns: 1.5fr 1fr;
@@ -3359,6 +3411,208 @@
       }
     }
 
+    let currentUserDetailContext = {
+      user: null,
+      emailLogs: [],
+      templateType: 'new_product'
+    };
+
+    function formatUserEmailTemplateBadge(tpl) {
+      const t = String(tpl || '').toLowerCase();
+      if (t === 'new_product') {
+        return '<span style="background:rgba(2,132,199,0.22);color:#7dd3fc;border:1px solid rgba(56,189,248,0.42);padding:2px 8px;border-radius:999px;font-size:0.68rem;font-weight:800;">✨ Produk Baru</span>';
+      }
+      if (t === 'restock') {
+        return '<span style="background:rgba(34,197,94,0.18);color:#86efac;border:1px solid rgba(74,222,128,0.4);padding:2px 8px;border-radius:999px;font-size:0.68rem;font-weight:800;">📦 Restock</span>';
+      }
+      return '<span style="background:rgba(148,163,184,0.18);color:#cbd5e1;border:1px solid rgba(148,163,184,0.35);padding:2px 8px;border-radius:999px;font-size:0.68rem;font-weight:800;">💬 Pesan Bebas</span>';
+    }
+
+    function renderUserEmailHistoryHtml(logs) {
+      if (!Array.isArray(logs) || logs.length === 0) {
+        return '<div style="font-size:0.8rem; color:var(--text-muted); padding:0.75rem; background:rgba(3,9,31,0.45); border:1px dashed var(--card-border); border-radius:10px; text-align:center;">Belum pernah dikirimi email notifikasi dari admin.</div>';
+      }
+      return logs.map(log => `
+        <div style="padding:0.68rem 0.85rem; background:rgba(3,9,31,0.55); border:1px solid var(--card-border); border-radius:10px; font-size:0.79rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap; margin-bottom:4px;">
+            <div style="display:flex; align-items:center; gap:0.45rem; flex-wrap:wrap;">
+              ${formatUserEmailTemplateBadge(log.template_type)}
+              ${log.product_name ? `<span style="color:var(--aqua); font-weight:700; font-size:0.74rem;">${escapeHtml(log.product_name)}</span>` : ''}
+            </div>
+            <span style="font-size:0.71rem; color:var(--text-muted); white-space:nowrap;">${escapeHtml(formatWibDateTime(log.sent_at, true))}</span>
+          </div>
+          <div style="color:var(--white); font-weight:700; line-height:1.35;">${escapeHtml(log.subject || '-')}</div>
+          ${log.message ? `<div style="color:var(--text-muted); font-size:0.74rem; margin-top:3px; line-height:1.4; white-space:pre-line;">${escapeHtml(String(log.message).slice(0, 180))}${String(log.message).length > 180 ? '…' : ''}</div>` : ''}
+          <div style="font-size:0.7rem; color:#64748b; margin-top:4px;">Dikirim oleh ${escapeHtml(log.sent_by || 'Admin')}</div>
+        </div>
+      `).join('');
+    }
+
+    function selectUserEmailTemplate(tpl) {
+      currentUserDetailContext.templateType = ['new_product', 'restock', 'custom'].includes(tpl) ? tpl : 'custom';
+      ['new_product', 'restock', 'custom'].forEach(key => {
+        const btn = document.getElementById('userEmailTplBtn-' + key);
+        if (btn) btn.classList.toggle('active', key === currentUserDetailContext.templateType);
+      });
+      const prodGroup = document.getElementById('userEmailProductGroup');
+      if (prodGroup) {
+        prodGroup.style.display = currentUserDetailContext.templateType === 'custom' ? 'none' : 'block';
+      }
+      onUserEmailProductOrTemplateChange(true);
+    }
+
+    function onUserEmailProductOrTemplateChange(autoFillText = true) {
+      const tpl = currentUserDetailContext.templateType || 'new_product';
+      const u = currentUserDetailContext.user || {};
+      const userName = u.username || 'Kak';
+      const selectEl = document.getElementById('userEmailProductSelect');
+      const previewEl = document.getElementById('userEmailProdPreview');
+      const warnEl = document.getElementById('userEmailAlreadySentWarn');
+      const subjEl = document.getElementById('userEmailSubjectInput');
+      const msgEl = document.getElementById('userEmailMessageInput');
+
+      const prodId = selectEl ? String(selectEl.value || '').trim() : '';
+      const prod = tpl !== 'custom' && prodId
+        ? (allAdminProducts || []).find(p => String(p.id) === prodId)
+        : null;
+
+      if (previewEl) {
+        if (prod) {
+          const imgSrc = sanitizeImageUrl(prod.image || (Array.isArray(prod.images) ? prod.images[0] : ''));
+          const stockNum = Math.max(0, parseInt(prod.stock, 10) || 0);
+          previewEl.style.display = 'flex';
+          previewEl.innerHTML = `
+            ${imgSrc ? `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(prod.name)}" style="width:46px;height:46px;border-radius:8px;object-fit:cover;flex-shrink:0;border:1px solid rgba(56,189,248,0.35);" />` : ''}
+            <div style="min-width:0;flex:1;">
+              <div style="font-size:0.82rem;font-weight:800;color:var(--white);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(prod.name)}</div>
+              <div style="font-size:0.75rem;color:#4ade80;font-weight:700;margin-top:2px;">
+                ${formatPrice(prod.price)}
+                <span style="margin-left:8px;padding:1px 7px;border-radius:999px;font-size:0.69rem;background:${stockNum > 0 ? 'rgba(34,197,94,0.16)' : 'rgba(239,68,68,0.16)'};color:${stockNum > 0 ? '#86efac' : '#fca5a5'};">
+                  Stok: ${stockNum}
+                </span>
+              </div>
+            </div>
+          `;
+        } else {
+          previewEl.style.display = 'none';
+          previewEl.innerHTML = '';
+        }
+      }
+
+      if (warnEl) {
+        const prevMatch = prod
+          ? (currentUserDetailContext.emailLogs || []).find(l => String(l.product_id || '') === String(prod.id))
+          : null;
+        if (prevMatch) {
+          warnEl.style.display = 'block';
+          warnEl.innerHTML = `⚠️ User ini sudah pernah dikirimi info produk <strong>${escapeHtml(prod.name)}</strong> pada <strong>${escapeHtml(formatWibDateTime(prevMatch.sent_at, true))}</strong>.`;
+        } else {
+          warnEl.style.display = 'none';
+          warnEl.innerHTML = '';
+        }
+      }
+
+      if (autoFillText && subjEl && msgEl) {
+        if (tpl === 'new_product') {
+          if (prod) {
+            subjEl.value = `✨ Produk Baru dari Kak Aika: ${prod.name}!`;
+            msgEl.value = `Ada merch terbaru nih dari Aika Sesilia Official Store — ${prod.name} sudah resmi tersedia di toko. Yuk langsung cek dan amankan sebelum kehabisan!`;
+          } else {
+            subjEl.value = '✨ Produk Baru dari Aika Sesilia Official Store!';
+            msgEl.value = 'Ada koleksi merch terbaru nih dari Aika Sesilia Official Store. Yuk langsung cek di toko sebelum kehabisan!';
+          }
+        } else if (tpl === 'restock') {
+          if (prod) {
+            const stockNote = (parseInt(prod.stock, 10) || 0) > 0
+              ? `tersedia ${parseInt(prod.stock, 10)} pcs`
+              : 'stok terbatas';
+            subjEl.value = `📦 Restock! ${prod.name} Sudah Tersedia Lagi!`;
+            msgEl.value = `Kabar baik nih, stok ${prod.name} baru saja diperbarui (${stockNote}). Yuk segera checkout sebelum habis lagi!`;
+          } else {
+            subjEl.value = '📦 Stok Baru Tersedia di Aika Sesilia Official Store!';
+            msgEl.value = 'Kabar baik nih, stok merch favorit baru saja diperbarui di toko. Yuk segera cek sebelum kehabisan lagi!';
+          }
+        } else {
+          subjEl.value = 'Info dari Aika Sesilia Official Store';
+          msgEl.value = `Terima kasih sudah menjadi bagian dari Aika Sesilia Official Store, ${userName}! `;
+        }
+      }
+    }
+
+    async function sendPersonalUserEmail(event) {
+      event.preventDefault();
+      const u = currentUserDetailContext.user;
+      if (!u || !u.id) return;
+
+      const tpl = currentUserDetailContext.templateType || 'new_product';
+      const productId = tpl === 'custom'
+        ? ''
+        : String(document.getElementById('userEmailProductSelect')?.value || '').trim();
+      const subject = String(document.getElementById('userEmailSubjectInput')?.value || '').trim();
+      const message = String(document.getElementById('userEmailMessageInput')?.value || '').trim();
+
+      if ((tpl === 'new_product' || tpl === 'restock') && !productId) {
+        showToast('⚠ Silakan pilih produk terlebih dahulu');
+        return;
+      }
+      if (!subject) {
+        showToast('⚠ Subjek email wajib diisi');
+        return;
+      }
+      if (!message) {
+        showToast('⚠ Isi pesan email wajib diisi');
+        return;
+      }
+
+      const okConfirm = confirm(`Kirim email sekarang ke ${u.email}?\n\nSubjek: ${subject}`);
+      if (!okConfirm) return;
+
+      const btn = document.getElementById('btnSendSingleUserEmail');
+      const prevText = btn ? btn.textContent : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳ Mengirim email...';
+      }
+
+      try {
+        const res = await adminFetch('/api/users', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'send_user_email',
+            userId: u.id,
+            templateType: tpl,
+            productId: productId || null,
+            subject,
+            message
+          })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.error || 'Gagal mengirim email');
+        }
+
+        if (data.log) {
+          currentUserDetailContext.emailLogs = [data.log, ...(currentUserDetailContext.emailLogs || [])];
+        }
+
+        const histListEl = document.getElementById('userEmailHistoryContainer');
+        const histCountEl = document.getElementById('userEmailHistoryCount');
+        if (histListEl) histListEl.innerHTML = renderUserEmailHistoryHtml(currentUserDetailContext.emailLogs);
+        if (histCountEl) histCountEl.textContent = String(currentUserDetailContext.emailLogs.length);
+        onUserEmailProductOrTemplateChange(false);
+
+        showToast('✅ ' + (data.message || `Email berhasil dikirim ke ${u.email}`));
+      } catch (err) {
+        showToast('❌ ' + (err.message || 'Gagal mengirim email'));
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = prevText || '📤 Kirim Email';
+        }
+      }
+    }
+
     function closeUserDetailModal() {
       const modal = document.getElementById('userDetailModal');
       if (modal) modal.classList.remove('show');
@@ -3376,16 +3630,36 @@
       modal.classList.add('show');
 
       try {
-        const res = await adminFetch('/api/users?id=' + encodeURIComponent(id));
+        const requests = [adminFetch('/api/users?id=' + encodeURIComponent(id))];
+        if (!Array.isArray(allAdminProducts) || allAdminProducts.length === 0) {
+          requests.push(adminFetch('/api/products').catch(() => null));
+        }
+
+        const [res, prodRes] = await Promise.all(requests);
         const data = await res.json();
         if (!res.ok || !data.success || !data.user) {
           throw new Error(data.error || 'Gagal memuat detail user');
+        }
+
+        if (prodRes && prodRes.ok) {
+          try {
+            const pData = await prodRes.json();
+            const pList = Array.isArray(pData) ? pData : (Array.isArray(pData.products) ? pData.products : []);
+            if (pList.length > 0) allAdminProducts = pList;
+          } catch (_) { }
         }
 
         const u = data.user;
         const stats = data.orderStats || { totalOrders: 0, verifiedOrders: 0, totalSpent: 0 };
         const orders = Array.isArray(data.orders) ? data.orders : [];
         const addresses = Array.isArray(data.addresses) ? data.addresses : [];
+        const emailLogs = Array.isArray(data.emailLogs) ? data.emailLogs : [];
+
+        currentUserDetailContext = {
+          user: u,
+          emailLogs,
+          templateType: 'new_product'
+        };
 
         const safeName = escapeHtml(u.username || '-');
         const safeEmail = escapeHtml(u.email || '-');
@@ -3393,6 +3667,8 @@
         const safeAvatar = sanitizeImageUrl(u.avatar || '');
         const initials = escapeHtml(String(u.username || 'U').replace(/[^a-zA-Z0-9]/g, '').slice(0, 2).toUpperCase() || 'U');
         const providerLabel = String(u.auth_provider || '').toLowerCase() === 'google' ? 'Google OAuth' : 'Email & Password';
+        const hasValidEmail = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(String(u.email || '').trim())
+          && !String(u.email || '').trim().toLowerCase().endsWith('@nobar.manual');
 
         const statusLabels = {
           pending: { cls: 'status-pending', text: 'Pending' },
@@ -3443,6 +3719,59 @@
             `).join('')
           : '<div style="font-size:0.82rem; color:var(--text-muted); padding:0.75rem; background:rgba(3,9,31,0.45); border:1px dashed var(--card-border); border-radius:10px; text-align:center;">Belum ada alamat tersimpan.</div>';
 
+        const productOptionsHtml = (allAdminProducts || []).map(p => {
+          const stNum = Math.max(0, parseInt(p.stock, 10) || 0);
+          return `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)} — ${formatPrice(p.price)} (Stok: ${stNum})</option>`;
+        }).join('');
+
+        const sendEmailPanelHtml = hasValidEmail
+          ? `
+            <div class="user-email-panel">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.75rem;">
+                <div style="font-size:0.84rem; font-weight:800; color:var(--aqua);">✉️ Kirim Email ke User Ini</div>
+                <span style="font-size:0.72rem; color:var(--text-muted);">Tujuan: <strong style="color:var(--white);">${safeEmail}</strong></span>
+              </div>
+              <form onsubmit="sendPersonalUserEmail(event)">
+                <div class="user-email-tpl-grid">
+                  <button type="button" class="user-email-tpl-btn active" id="userEmailTplBtn-new_product" onclick="selectUserEmailTemplate('new_product')">✨ Produk Baru</button>
+                  <button type="button" class="user-email-tpl-btn" id="userEmailTplBtn-restock" onclick="selectUserEmailTemplate('restock')">📦 Update Stok</button>
+                  <button type="button" class="user-email-tpl-btn" id="userEmailTplBtn-custom" onclick="selectUserEmailTemplate('custom')">💬 Pesan Bebas</button>
+                </div>
+
+                <div class="form-group" id="userEmailProductGroup" style="margin-bottom:0.75rem;">
+                  <label for="userEmailProductSelect" style="font-size:0.76rem;">Pilih Produk</label>
+                  <select id="userEmailProductSelect" onchange="onUserEmailProductOrTemplateChange(true)">
+                    <option value="">-- Pilih Produk dari Katalog --</option>
+                    ${productOptionsHtml}
+                  </select>
+                  <div id="userEmailProdPreview" class="user-email-prod-preview" style="display:none;"></div>
+                  <div id="userEmailAlreadySentWarn" style="display:none; margin-top:0.5rem; padding:0.5rem 0.7rem; border-radius:8px; background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.4); color:#fde68a; font-size:0.74rem; line-height:1.4;"></div>
+                </div>
+
+                <div class="form-group" style="margin-bottom:0.7rem;">
+                  <label for="userEmailSubjectInput" style="font-size:0.76rem;">Subjek Email</label>
+                  <input type="text" id="userEmailSubjectInput" maxlength="180" required placeholder="Contoh: ✨ Produk Baru dari Kak Aika!" />
+                </div>
+
+                <div class="form-group" style="margin-bottom:0.85rem;">
+                  <label for="userEmailMessageInput" style="font-size:0.76rem;">Isi Pesan (Otomatis diawali sapaan "Halo, ${safeName}!")</label>
+                  <textarea id="userEmailMessageInput" rows="3" maxlength="1500" required placeholder="Tulis pesan untuk user ini..."></textarea>
+                </div>
+
+                <div style="display:flex; justify-content:flex-end;">
+                  <button type="submit" class="btn-primary" id="btnSendSingleUserEmail" style="padding:0.62rem 1.15rem; font-size:0.82rem; font-weight:800; background:linear-gradient(135deg,#0284c7,#2563eb); border:none;">
+                    📤 Kirim Email
+                  </button>
+                </div>
+              </form>
+            </div>
+          `
+          : `
+            <div class="user-email-panel" style="font-size:0.8rem; color:var(--text-muted); text-align:center;">
+              ✉️ User ini tidak memiliki alamat email valid sehingga tidak dapat dikirimi email.
+            </div>
+          `;
+
         if (titleEl) titleEl.textContent = `👤 Detail User — ${u.username || '#' + u.id}`;
 
         contentEl.innerHTML = `
@@ -3491,6 +3820,13 @@
             </div>
           </div>
 
+          ${sendEmailPanelHtml}
+
+          <div style="margin-bottom:1.1rem;">
+            <div style="font-size:0.82rem; font-weight:800; color:var(--aqua); margin-bottom:0.55rem;">📨 Riwayat Email Terkirim (<span id="userEmailHistoryCount">${emailLogs.length}</span>)</div>
+            <div id="userEmailHistoryContainer" style="display:flex; flex-direction:column; gap:0.5rem; max-height:200px; overflow-y:auto;">${renderUserEmailHistoryHtml(emailLogs)}</div>
+          </div>
+
           <div style="margin-bottom:1.1rem;">
             <div style="font-size:0.82rem; font-weight:800; color:var(--aqua); margin-bottom:0.55rem;">📦 Riwayat Pesanan (${orders.length})</div>
             <div style="display:flex; flex-direction:column; gap:0.5rem; max-height:220px; overflow-y:auto;">${ordersHtml}</div>
@@ -3501,6 +3837,10 @@
             <div style="display:flex; flex-direction:column; gap:0.5rem; max-height:170px; overflow-y:auto;">${addressesHtml}</div>
           </div>
         `;
+
+        if (hasValidEmail) {
+          selectUserEmailTemplate('new_product');
+        }
       } catch (e) {
         contentEl.innerHTML = `<div style="padding:1.25rem; border-radius:10px; background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.35); color:#fca5a5; text-align:center;">⚠ ${escapeHtml(e.message || 'Gagal memuat detail user')}</div>`;
       }
