@@ -1111,6 +1111,47 @@
       color: #fca5a5;
     }
 
+    .nobar-revenue-split {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      margin: 0.55rem 0 0.7rem;
+      padding: 0.55rem 0.65rem;
+      border-radius: 10px;
+      background: rgba(3, 9, 31, 0.5);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    .nobar-revenue-row {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+    }
+
+    .nobar-revenue-row + .nobar-revenue-row {
+      padding-top: 0.45rem;
+      border-top: 1px dashed rgba(148, 163, 184, 0.2);
+    }
+
+    .nobar-revenue-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .nobar-revenue-val {
+      font-size: 1.02rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .nobar-revenue-sub {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      opacity: 0.85;
+    }
+
     @media (max-width: 900px) {
       #nobarStatsGrid {
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
@@ -4876,9 +4917,16 @@
           bannerStatusEl.innerHTML = 'Pilih foto poster dari komputer/HP Anda lalu klik tombol <strong>Simpan Pengaturan Nobar</strong>.';
         }
 
-        const verifiedRevenue = (data.attendees || [])
-          .filter(a => ['paid', 'shipped', 'completed'].includes(String(a.status || '').toLowerCase()))
+        const verifiedAttendees = (data.attendees || [])
+          .filter(a => ['paid', 'shipped', 'completed'].includes(String(a.status || '').toLowerCase()));
+        const verifiedRevenue = verifiedAttendees
           .reduce((sum, a) => sum + (Number(a.total) || 0), 0);
+        const revenueQris = verifiedAttendees
+          .filter(a => a.registrationSource !== 'whatsapp_manual')
+          .reduce((acc, a) => ({ amount: acc.amount + (Number(a.total) || 0), orders: acc.orders + 1, seats: acc.seats + (parseInt(a.qty, 10) || 1) }), { amount: 0, orders: 0, seats: 0 });
+        const revenueWa = verifiedAttendees
+          .filter(a => a.registrationSource === 'whatsapp_manual')
+          .reduce((acc, a) => ({ amount: acc.amount + (Number(a.total) || 0), orders: acc.orders + 1, seats: acc.seats + (parseInt(a.qty, 10) || 1) }), { amount: 0, orders: 0, seats: 0 });
 
         const statsEl = document.getElementById('nobarStatsGrid');
         if (statsEl) {
@@ -4956,12 +5004,24 @@
                 <div class="nobar-kpi-meta">${st.checkedInOrders || 0} dari ${st.verifiedOrders || 0} transaksi check-in</div>
               </div>
             </div>
-            <div class="stat-card nobar-kpi-card" style="--kpi-accent:#4ade80;">
+            <div class="stat-card nobar-kpi-card stat-card-wide-mobile" style="--kpi-accent:#4ade80;">
               <div class="nobar-kpi-head">
                 <div class="nobar-kpi-label">${isAllMode ? 'Total Omzet Nobar' : 'Pendapatan Terverifikasi'}</div>
               </div>
               <div class="nobar-kpi-metric" style="color:#4ade80;">
                 <span>${formatPrice(verifiedRevenue)}</span>
+              </div>
+              <div class="nobar-revenue-split">
+                <div class="nobar-revenue-row">
+                  <span class="nobar-revenue-label">🌐 Via QRIS (Website)</span>
+                  <span class="nobar-revenue-val" style="color:#7dd3fc;">${formatPrice(revenueQris.amount)}</span>
+                  <span class="nobar-revenue-sub">${revenueQris.orders} transaksi • ${revenueQris.seats} kursi</span>
+                </div>
+                <div class="nobar-revenue-row">
+                  <span class="nobar-revenue-label">💬 Via WhatsApp (Manual)</span>
+                  <span class="nobar-revenue-val" style="color:#86efac;">${formatPrice(revenueWa.amount)}</span>
+                  <span class="nobar-revenue-sub">${revenueWa.orders} transaksi • ${revenueWa.seats} kursi</span>
+                </div>
               </div>
               <div class="nobar-kpi-foot">
                 <div class="nobar-kpi-meta">
