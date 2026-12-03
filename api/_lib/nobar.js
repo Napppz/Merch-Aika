@@ -1113,7 +1113,11 @@ module.exports = async function handler(req, res) {
 
           const tierMeta = TIER_DEFINITIONS[tier];
           const includesMerch = tierMeta.includesMerch;
-          const merchBundle = includesMerch ? (config.merchBundleDesc || '2 Photocard Eksklusif Aika Sesilia (Ambil di Lokasi)') : '';
+          const merchBundle = includesMerch
+            ? (qty > 1
+              ? `${qty * 2} Photocard Eksklusif Aika Sesilia (${qty} tiket × 2 — Ambil di Lokasi)`
+              : (config.merchBundleDesc || '2 Photocard Eksklusif Aika Sesilia (Ambil di Lokasi)'))
+            : '';
 
           const orderId = await generateDailyInvoiceId(client);
           const ticketToken = generateNobarQrToken(orderId, storedEmail);
@@ -1146,7 +1150,7 @@ module.exports = async function handler(req, res) {
 
           const shipObj = {
             name: includesMerch
-              ? 'Ambil Tiket & Merch (2 Photocard Eksklusif) di Lokasi Bioskop'
+              ? `Ambil Tiket & Merch (${qty * 2} Photocard Eksklusif) di Lokasi Bioskop`
               : 'Ambil Tiket di Lokasi Bioskop Saat Event',
             price: 0,
             paymentScheme: 'full',
@@ -1646,7 +1650,7 @@ module.exports = async function handler(req, res) {
             actorType: 'admin',
             actorName: adminActor,
             note: nextClaimed
-              ? 'Paket Merch (2 Photocard Eksklusif) diserahkan kepada peserta di lokasi bioskop'
+              ? `Paket Merch (${Math.max(1, parseInt(shipObj.nobarTicket.qty, 10) || 1) * 2} Photocard Eksklusif) diserahkan kepada peserta di lokasi bioskop`
               : 'Status pengambilan Merch dibatalkan/direset oleh admin'
           });
 
@@ -2073,8 +2077,12 @@ module.exports = async function handler(req, res) {
         const polaroidTotal = polaroidQty > 0 ? polaroidUnitPrice * polaroidQty : 0;
         const verifiedTotal = ticketSubtotal + polaroidTotal;
         const tierMeta = TIER_DEFINITIONS[tier];
-        const includesMerch = tierMeta.includesMerch;
-        const merchBundle = includesMerch ? (config.merchBundleDesc || '2 Photocard Eksklusif Aika Sesilia (Ambil di Lokasi)') : '';
+          const includesMerch = tierMeta.includesMerch;
+          const merchBundle = includesMerch
+            ? (qty > 1
+              ? `${qty * 2} Photocard Eksklusif Aika Sesilia (${qty} tiket × 2 — Ambil di Lokasi)`
+              : (config.merchBundleDesc || '2 Photocard Eksklusif Aika Sesilia (Ambil di Lokasi)'))
+            : '';
 
         const orderId = await generateDailyInvoiceId(client);
         const timeoutMinutes = config.paymentTimeoutMinutes || DEFAULT_NOBAR_PAYMENT_TIMEOUT_MINUTES;
@@ -2110,7 +2118,7 @@ module.exports = async function handler(req, res) {
 
         const shipObj = {
           name: includesMerch
-              ? 'Ambil Tiket & Merch (2 Photocard Eksklusif) di Lokasi Bioskop'
+              ? `Ambil Tiket & Merch (${qty * 2} Photocard Eksklusif) di Lokasi Bioskop`
               : 'Ambil Tiket di Lokasi Bioskop Saat Event',
           price: 0,
           paymentScheme: 'full',
@@ -2233,7 +2241,7 @@ module.exports = async function handler(req, res) {
                     <p style="margin:0 0 6px 0;"><strong>No. Invoice Tiket:</strong> #${safeOrderId}</p>
                     <p style="margin:0 0 6px 0;"><strong>Kategori Tiket:</strong> ${safeTier} (&times;${qty})</p>
                     <p style="margin:0 0 6px 0;"><strong>Daftar Peserta:</strong><br/>${safeParticipants}</p>
-                    ${tierMeta.includesMerch ? `<p style="margin:0 0 6px 0;"><strong>Paket Merch:</strong> ${escapeHtml(config.merchBundleDesc)}${/lokasi/i.test(String(config.merchBundleDesc || '')) ? '' : ' (Diambil di lokasi bioskop)'}</p>` : ''}
+                    ${tierMeta.includesMerch ? `<p style="margin:0 0 6px 0;"><strong>Paket Merch:</strong> ${qty > 1 ? `${qty * 2} Photocard Eksklusif Aika Sesilia (${qty} tiket × 2 — Diambil di lokasi bioskop)` : `${escapeHtml(config.merchBundleDesc)}${/lokasi/i.test(String(config.merchBundleDesc || '')) ? '' : ' (Diambil di lokasi bioskop)'}`}</p>` : ''}
                     ${polaroidEmailLine}
                     <p style="margin:6px 0 0 0;color:#0284c7;font-size:1.05rem;"><strong>Total Dibayar: Rp ${verifiedTotal.toLocaleString('id-ID')}</strong></p>
                   </div>

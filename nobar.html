@@ -3292,8 +3292,11 @@
 
       const merchRow = document.getElementById('summaryMerchRow');
       if (reservation.includesMerch || reservation.tier === 'vip' || reservation.tier === 'regular_merch') {
+        const resvQty = Math.max(1, parseInt(reservation.qty, 10) || 1);
         merchRow.style.display = 'flex';
-        document.getElementById('summaryMerchDesc').textContent = reservation.merchBundle || (nobarConfig && nobarConfig.merchBundleDesc) || '2 Photocard Eksklusif';
+        document.getElementById('summaryMerchDesc').textContent = resvQty > 1
+          ? `${resvQty * 2} Photocard Eksklusif (${resvQty} tiket × 2 — Ambil di Lokasi)`
+          : (reservation.merchBundle || (nobarConfig && nobarConfig.merchBundleDesc) || '2 Photocard Eksklusif (Ambil di Lokasi)');
       } else {
         merchRow.style.display = 'none';
       }
@@ -3587,8 +3590,9 @@
       const merchRow = document.getElementById('summaryMerchRow');
       if (selectedTier === 'regular_merch' || selectedTier === 'vip') {
         merchRow.style.display = 'flex';
-        document.getElementById('summaryMerchDesc').textContent = nobarConfig.merchBundleDesc || '2 Photocard Eksklusif';
-        document.getElementById('summaryMerchDesc').textContent = nobarConfig.merchBundleDesc || '2 Photocard Eksklusif';
+        document.getElementById('summaryMerchDesc').textContent = qty > 1
+          ? `${qty * 2} Photocard Eksklusif (${qty} tiket × 2 — Ambil di Lokasi)`
+          : (nobarConfig.merchBundleDesc || '2 Photocard Eksklusif (Ambil di Lokasi)');
       } else {
         merchRow.style.display = 'none';
       }

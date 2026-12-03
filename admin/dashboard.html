@@ -4940,7 +4940,7 @@
                 </div>
               </div>
               <div class="nobar-kpi-foot">
-                <div class="nobar-kpi-meta">Total Kursi: <strong>${(st.vipTaken || 0) + (st.regularTaken || 0)}</strong> • Polaroid: <strong style="color:var(--aqua);">${st.polaroidTotalOrdered || 0} foto</strong></div>
+                <div class="nobar-kpi-meta">Total Kursi: <strong>${(st.vipTaken || 0) + (st.regularTaken || 0)}</strong> • Photocard: <strong style="color:var(--gold);">${((st.tierBreakdown?.vip?.total || 0) + (st.tierBreakdown?.regular_merch?.total || 0)) * 2} pcs</strong> • Polaroid: <strong style="color:var(--aqua);">${st.polaroidTotalOrdered || 0} foto</strong></div>
               </div>
             </div>
             <div class="stat-card nobar-kpi-card" style="--kpi-accent:#4ade80;">
@@ -5095,7 +5095,8 @@
         const isManualDummyEmail = String(a.email || '').toLowerCase().endsWith('@nobar.manual');
         const polCount = Math.max(0, parseInt(a.polaroidQty, 10) || 0);
         const hasOtsPolLog = Array.isArray(a.polaroidOtsLogs) && a.polaroidOtsLogs.length > 0;
-        const merchShortText = '+ 2 Photocard Eksklusif';
+        const seatQty = Math.max(1, parseInt(a.qty, 10) || 1);
+        const merchShortText = seatQty > 1 ? `+ ${seatQty * 2} Photocard Eksklusif (${seatQty}×2)` : '+ 2 Photocard Eksklusif';
 
         return `
           <tr>
@@ -5564,7 +5565,8 @@
       if (locEl) locEl.textContent = d.cinemaLocation || '-';
 
       const extras = [];
-      if (d.includesMerch) extras.push('2 Photocard Eksklusif');
+      const etQty = Math.max(1, parseInt(d.qty, 10) || 1);
+      if (d.includesMerch) extras.push(etQty > 1 ? `${etQty * 2} Photocard Eksklusif (${etQty}×2)` : '2 Photocard Eksklusif');
       if ((parseInt(d.polaroidQty, 10) || 0) > 0) extras.push(`${parseInt(d.polaroidQty, 10)}x Foto Polaroid`);
       const extrasRow = document.getElementById('eticketExtrasRow');
       const extrasEl = document.getElementById('eticketExtras');
@@ -5598,7 +5600,8 @@
       const firstName = (d.participants && d.participants[0]) || d.customerName || 'Kak';
       const partsStr = (d.participants || [firstName]).map((p, i) => `${i + 1}. ${p}`).join('\n');
       const extras = [];
-      if (d.includesMerch) extras.push('2 Photocard Eksklusif (Ambil di Lokasi)');
+      const waQty = Math.max(1, parseInt(d.qty, 10) || 1);
+      if (d.includesMerch) extras.push(`${waQty * 2} Photocard Eksklusif${waQty > 1 ? ` (${waQty} tiket × 2)` : ''} (Ambil di Lokasi)`);
       if ((parseInt(d.polaroidQty, 10) || 0) > 0) extras.push(`${parseInt(d.polaroidQty, 10)}x Foto Polaroid`);
       return (
         `Halo Kak ${firstName}! Pembayaran Tiket Nobar Anda sudah terkonfirmasi LUNAS ✅\n\n` +
@@ -5662,7 +5665,8 @@
         const W = 900;
         const participants = Array.isArray(d.participants) && d.participants.length ? d.participants : [d.customerName || 'Peserta'];
         const extras = [];
-        if (d.includesMerch) extras.push('2 Photocard Eksklusif');
+        const cardQty = Math.max(1, parseInt(d.qty, 10) || 1);
+        if (d.includesMerch) extras.push(cardQty > 1 ? `${cardQty * 2} Photocard Eksklusif (${cardQty}×2)` : '2 Photocard Eksklusif');
         if ((parseInt(d.polaroidQty, 10) || 0) > 0) extras.push(`${parseInt(d.polaroidQty, 10)}x Foto Polaroid`);
 
         const detailRows = [
@@ -6067,7 +6071,7 @@
         ${nbTicket.includesMerch ? `
           <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;margin-top:0.35rem;">
             <div>
-              <strong>Paket Merch Bundel:</strong> <span style="color:var(--gold);">${escapeHtml(nbTicket.merchBundle || '2 Photocard Eksklusif')}</span>
+              <strong>Paket Merch Bundel:</strong> <span style="color:var(--gold);">${(() => { const q = Math.max(1, parseInt(nbTicket.qty, 10) || 1); return q > 1 ? `${q * 2} Photocard Eksklusif (${q} tiket × 2 — Ambil di Lokasi)` : escapeHtml(nbTicket.merchBundle || '2 Photocard Eksklusif'); })()}</span>
               ${nbTicket.merchClaimed ? '<span style="color:#4ade80;font-weight:700;"> (Sudah Diambil ✓)</span>' : (/lokasi/i.test(String(nbTicket.merchBundle || '')) ? '' : '<span style="color:#fde68a;"> (Diambil di lokasi bioskop)</span>')}
             </div>
             ${['paid', 'completed'].includes(String(order.status || '').toLowerCase()) ? `
@@ -7801,7 +7805,7 @@
             ` : ''}
             ${o.includesMerch ? `
               <div style="margin-top:0.5rem; padding-top:0.45rem; border-top:1px dashed rgba(255,255,255,0.15); color:${o.merchClaimed ? '#4ade80' : '#fde047'}; font-weight:700;">
-                🎁 Paket Merch (2 Photocard Eksklusif): ${o.merchClaimed ? 'SUDAH DIAMBIL ✓' : 'BELUM DIAMBIL — Serahkan sekarang!'}
+                🎁 Paket Merch (${(() => { const q = Math.max(1, parseInt(o.qty, 10) || 1); return q > 1 ? `${q * 2} Photocard Eksklusif — ${q} tiket × 2` : '2 Photocard Eksklusif'; })()}): ${o.merchClaimed ? 'SUDAH DIAMBIL ✓' : 'BELUM DIAMBIL — Serahkan sekarang!'}
               </div>
             ` : ''}
             ${o.checkedInAt ? `

@@ -1237,7 +1237,7 @@ module.exports = async (req, res) => {
                       <p style="margin:0.35rem 0 0.5rem 0;color:#0284c7;">Jumlah: <strong>${parseInt(nbTicket.qty, 10) || 1} Kursi</strong></p>
                       <p style="margin:0.6rem 0 0.2rem 0;font-weight:bold;color:#0369a1;">Daftar Peserta:</p>
                       ${participantsList}
-                      ${nbTicket.includesMerch ? '<p style="margin:0.6rem 0 0 0;color:#b45309;font-weight:bold;">🎁 Termasuk Photocard &amp; Poster Eksklusif (diambil langsung di bioskop)</p>' : ''}
+                      ${nbTicket.includesMerch ? `<p style="margin:0.6rem 0 0 0;color:#b45309;font-weight:bold;">🎁 Termasuk ${Math.max(1, parseInt(nbTicket.qty, 10) || 1) * 2} Photocard Eksklusif${(parseInt(nbTicket.qty, 10) || 1) > 1 ? ` (${parseInt(nbTicket.qty, 10)} tiket × 2)` : ''} (diambil langsung di bioskop)</p>` : ''}
                       ${(parseInt(nbTicket.polaroidQty, 10) || 0) > 0 ? `<p style="margin:0.45rem 0 0 0;color:#0369a1;font-weight:bold;">📸 Tambahan Foto Polaroid: ${parseInt(nbTicket.polaroidQty, 10)} Foto (diambil / sesi foto di lokasi bioskop)</p>` : ''}
                     </div>
                     ${qrPngBuffer ? `
