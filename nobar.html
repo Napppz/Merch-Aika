@@ -30,6 +30,7 @@
       --nobar-vip-border: rgba(216, 180, 254, 0.58);
       --nobar-green: #33c385;
       --nobar-yellow: #facc15;
+      --nobar-orange: #fb923c;
       --nobar-red: #f87171;
       --nobar-font: 'Manrope', var(--font-body), sans-serif;
     }
@@ -419,7 +420,7 @@
     }
 
     .figma-avail-num {
-      font-size: clamp(1.65rem, 2.35vw, 2.25rem);
+      font-size: clamp(1.25rem, 1.85vw, 1.95rem);
       font-weight: 700;
       color: var(--white);
       letter-spacing: -0.02em;
@@ -433,6 +434,10 @@
 
     .figma-avail-num .remain.warn {
       color: var(--nobar-yellow);
+    }
+
+    .figma-avail-num .remain.urgent {
+      color: var(--nobar-orange);
     }
 
     .figma-avail-num .remain.full {
@@ -1754,7 +1759,7 @@
       }
 
       .figma-avail-num {
-        font-size: 1.85rem;
+        font-size: 1.7rem;
       }
 
       .figma-avail-note {
@@ -3602,12 +3607,12 @@
 
     function getRemainingLevelClass(remain, kind = 'regular') {
       const cleanRemain = Math.max(0, parseInt(remain, 10) || 0);
+      if (cleanRemain <= 0) return 'full';
       if (kind === 'vip') {
-        if (cleanRemain <= 0) return 'full';
-        if (cleanRemain === 1) return 'warn';
+        if (cleanRemain === 1) return 'urgent';
         return 'ok';
       }
-      if (cleanRemain <= 10) return 'full';
+      if (cleanRemain <= 15) return 'urgent';
       if (cleanRemain <= 30) return 'warn';
       return 'ok';
     }
@@ -3616,10 +3621,16 @@
       const leftEl = document.getElementById(leftId);
       const totalEl = document.getElementById(totalId);
       const cleanRemain = Math.max(0, parseInt(remain, 10) || 0);
-      const isSoldOut = cleanRemain <= 0;
+      const level = getRemainingLevelClass(cleanRemain, kind);
       if (leftEl) {
-        leftEl.textContent = isSoldOut ? 'SOLD OUT' : 'Tersedia';
-        leftEl.className = 'remain ' + (isSoldOut ? 'full' : 'ok');
+        if (level === 'full') {
+          leftEl.textContent = 'SOLD OUT';
+        } else if (level === 'urgent' || level === 'warn') {
+          leftEl.textContent = `Tersisa ${cleanRemain} Slot!`;
+        } else {
+          leftEl.textContent = 'Tersedia';
+        }
+        leftEl.className = 'remain ' + level;
       }
       if (totalEl) {
         totalEl.textContent = '';
