@@ -498,6 +498,12 @@
       filter: brightness(1.1);
     }
 
+    .btn-qr-spacer {
+      visibility: hidden !important;
+      pointer-events: none !important;
+      user-select: none !important;
+    }
+
     .manual-wa-grid-tier {
       display: grid;
       grid-template-columns: 1.5fr 1fr;
@@ -4573,7 +4579,9 @@
             </td>
             <td>
               <div class="action-btns">
-                ${isVerifiedStatus ? `<button type="button" class="btn-qr" data-oid="${safeOid}" onclick="openAdminNobarQrModal(this.dataset.oid)">🎫 QR E-Tiket</button>` : ''}
+                ${isVerifiedStatus
+            ? `<button type="button" class="btn-qr" data-oid="${safeOid}" onclick="openAdminNobarQrModal(this.dataset.oid)">🎫 QR E-Tiket</button>`
+            : `<span class="btn-qr btn-qr-spacer" aria-hidden="true">🎫 QR E-Tiket</span>`}
                 <button class="btn-edit" data-oid="${safeOid}" onclick="viewOrder(this.dataset.oid)">Detail &amp; Verifikasi</button>
                 <button class="btn-del" data-oid="${safeOid}" onclick="deleteOrder(this.dataset.oid)" title="Hapus pesanan tiket ini">🗑 Hapus</button>
               </div>
