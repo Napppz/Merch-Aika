@@ -31,7 +31,7 @@
       --nobar-green: #33c385;
       --nobar-yellow: #facc15;
       --nobar-orange: #fb923c;
-      --nobar-red: #f87171;
+      --nobar-red: #ff5252;
       --nobar-font: 'Manrope', var(--font-body), sans-serif;
     }
 
@@ -433,10 +433,7 @@
     }
 
     .figma-avail-num .remain.warn,
-    .figma-avail-num .remain.urgent {
-      color: #ff5252;
-    }
-
+    .figma-avail-num .remain.urgent,
     .figma-avail-num .remain.full {
       color: var(--nobar-red);
     }
@@ -535,13 +532,13 @@
       letter-spacing: 0.03em;
       line-height: 0.95;
       text-transform: uppercase;
-      color: #ff453a;
+      color: var(--nobar-red);
       transform: rotate(-18deg);
       text-align: center;
       white-space: nowrap;
       text-shadow:
         0 6px 22px rgba(0, 0, 0, 0.78),
-        0 0 28px rgba(255, 69, 58, 0.35);
+        0 0 28px rgba(255, 82, 82, 0.35);
       user-select: none;
     }
 
@@ -2228,8 +2225,8 @@
       <main class="figma-form-stack">
         <!-- CLOSED BANNER (IF ADMIN CLOSED SALES) -->
         <div id="nobarClosedAlert"
-          style="display:none; background:rgba(239,68,68,0.14); border:1px solid rgba(239,68,68,0.45); border-radius:14px; padding:1.2rem 1.4rem; color:#fca5a5; text-align:center; font-weight:700;">
-          Penjualan Tiket Nobar Bioskop saat ini sedang ditutup oleh Admin. Jika Anda sudah membeli tiket, silakan cek
+          style="display:none; background:rgba(255,82,82,0.14); border:1px solid rgba(255,82,82,0.45); border-radius:14px; padding:1.2rem 1.4rem; color:#fca5a5; text-align:center; font-weight:700;">
+          Seluruh tiket Nobar Bioskop sudah SOLD OUT (penjualan tiket ditutup). Jika Anda sudah membeli tiket, silakan cek
           status verifikasi dan E-Tiket QR Anda di menu <a href="profile.html?tab=orders"
             style="color:var(--aqua);text-decoration:underline;">Profil &gt; Riwayat Pesanan</a>.
         </div>
@@ -3151,6 +3148,15 @@
         return;
       }
 
+      if (!nobarConfig.isOpen) {
+        showNobarAlert('Seluruh tiket Nobar Bioskop sudah habis terjual (SOLD OUT).', {
+          variant: 'error',
+          tag: 'SOLD OUT',
+          title: 'Semua Tiket Sudah Habis'
+        });
+        return;
+      }
+
       if (tier === 'vip') {
         if (nobarStats.isVipSoldOut || (nobarUserStats && nobarUserStats.hasVipTicket)) {
           const info = getVipUnavailableDialogInfo();
@@ -3740,15 +3746,28 @@
         return;
       }
 
-      const isAllSoldOut = nobarStats.isVipSoldOut && nobarStats.isRegularSoldOut;
-      if (!nobarConfig.isOpen || (isAllSoldOut && !activeReservation)) {
+      const isSalesClosed = !nobarConfig.isOpen;
+      const effectiveRegularSoldOut = isSalesClosed || Boolean(nobarStats.isRegularSoldOut);
+      const effectiveVipSoldOut = isSalesClosed || Boolean(nobarStats.isVipSoldOut);
+      const isAllSoldOut = effectiveVipSoldOut && effectiveRegularSoldOut;
+      const waRegBtn = document.getElementById('btnNobarRegisterWa');
+      if (waRegBtn) waRegBtn.style.display = isAllSoldOut ? 'none' : '';
+      const guestCopyEl = document.querySelector('#guestLoginNotice .nobar-guest-banner-copy');
+      if (guestCopyEl) {
+        guestCopyEl.innerHTML = isAllSoldOut
+          ? '<strong>Sudah membeli tiket?</strong> Masuk ke akun untuk melihat status verifikasi dan E-Tiket QR Anda di menu Profil.'
+          : '<strong>Anda belum login.</strong> Masuk ke akun agar E-Tiket QR dan bukti pembelian otomatis tersimpan di Profil Anda, atau daftar cepat <strong>tanpa akun</strong> melalui WhatsApp Admin.';
+      }
+
+      if (isSalesClosed || (isAllSoldOut && !activeReservation)) {
         pill.className = 'nobar-status-pill closed';
-        pillText.textContent = isAllSoldOut ? 'TIKET HABIS TERJUAL (SOLD OUT)' : 'PENJUALAN TIKET DITUTUP';
+        pillText.textContent = 'TIKET HABIS TERJUAL (SOLD OUT)';
         closedAlert.style.display = 'block';
         submitBtn.disabled = true;
-        submitBtn.textContent = isAllSoldOut ? 'Tiket Sudah Habis Terjual' : 'Penjualan Tiket Ditutup';
+        submitBtn.textContent = 'Tiket Sudah Habis Terjual (SOLD OUT)';
         if (confirmBtn && !activeReservation) {
           confirmBtn.disabled = true;
+          confirmBtn.innerHTML = '<span>Tiket Sudah Habis Terjual (SOLD OUT)</span>';
         }
       } else {
         pill.className = 'nobar-status-pill open';
@@ -3765,8 +3784,8 @@
       }
 
       // Realtime Availability Counters
-      setAvailabilitySlot('availRegLeft', 'availRegTotal', nobarStats.regularRemaining, nobarConfig.regularQuota, 'regular');
-      setAvailabilitySlot('availVipLeft', 'availVipTotal', nobarStats.vipRemaining, nobarConfig.vipQuota, 'vip');
+      setAvailabilitySlot('availRegLeft', 'availRegTotal', effectiveRegularSoldOut ? 0 : nobarStats.regularRemaining, nobarConfig.regularQuota, 'regular');
+      setAvailabilitySlot('availVipLeft', 'availVipTotal', effectiveVipSoldOut ? 0 : nobarStats.vipRemaining, nobarConfig.vipQuota, 'vip');
 
       const availNoteEl = document.getElementById('availRealtimeNote');
       if (availNoteEl) {
@@ -3786,14 +3805,14 @@
       const cmpReg = document.getElementById('cmpCard-regular');
       const cmpPlus = document.getElementById('cmpCard-regular_merch');
       const cmpVip = document.getElementById('cmpCard-vip');
-      if (cmpReg) cmpReg.classList.toggle('is-soldout', Boolean(nobarStats.isRegularSoldOut));
-      if (cmpPlus) cmpPlus.classList.toggle('is-soldout', Boolean(nobarStats.isRegularSoldOut));
-      if (cmpVip) cmpVip.classList.toggle('is-soldout', Boolean(nobarStats.isVipSoldOut));
+      if (cmpReg) cmpReg.classList.toggle('is-soldout', effectiveRegularSoldOut);
+      if (cmpPlus) cmpPlus.classList.toggle('is-soldout', effectiveRegularSoldOut);
+      if (cmpVip) cmpVip.classList.toggle('is-soldout', effectiveVipSoldOut);
 
       // Step 01 Availability Badges
       const vipCard = document.getElementById('tierCard-vip');
       const vipBadge = document.getElementById('tierBadge-vip');
-      if (nobarStats.isVipSoldOut) {
+      if (effectiveVipSoldOut) {
         vipCard.classList.add('disabled');
         vipBadge.className = 'tier-badge soldout';
         vipBadge.textContent = 'SOLD OUT';
@@ -3810,7 +3829,7 @@
       ['regular', 'regular_merch'].forEach(t => {
         const card = document.getElementById('tierCard-' + t);
         const badge = document.getElementById('tierBadge-' + t);
-        if (nobarStats.isRegularSoldOut) {
+        if (effectiveRegularSoldOut) {
           card.classList.add('disabled');
           badge.className = 'tier-badge soldout';
           badge.textContent = 'SOLD OUT';
@@ -3823,14 +3842,14 @@
 
       // Only auto-switch initial tier if the user has NOT explicitly chosen a tier
       if (!userExplicitlyPickedTier && !activeReservation) {
-        if ((selectedTier === 'regular' || selectedTier === 'regular_merch') && nobarStats.isRegularSoldOut && !nobarStats.isVipSoldOut && !nobarUserStats.hasVipTicket) {
+        if ((selectedTier === 'regular' || selectedTier === 'regular_merch') && effectiveRegularSoldOut && !effectiveVipSoldOut && !nobarUserStats.hasVipTicket) {
           selectedTier = 'vip';
         }
       }
 
       ['vip', 'regular', 'regular_merch'].forEach(t => {
         const el = document.getElementById('tierCard-' + t);
-        if (el) el.classList.toggle('selected', t === selectedTier);
+        if (el) el.classList.toggle('selected', !isAllSoldOut && t === selectedTier);
       });
 
       updateQtyOptionsForTier();
