@@ -432,12 +432,9 @@
       color: var(--nobar-green);
     }
 
-    .figma-avail-num .remain.warn {
-      color: var(--nobar-yellow);
-    }
-
+    .figma-avail-num .remain.warn,
     .figma-avail-num .remain.urgent {
-      color: var(--nobar-orange);
+      color: #ff5252;
     }
 
     .figma-avail-num .remain.full {
@@ -3609,6 +3606,8 @@
       }
     }
 
+    const PUBLIC_REGULAR_MAX_DISPLAY_REMAIN = 10;
+
     function getRemainingLevelClass(remain, kind = 'regular') {
       const cleanRemain = Math.max(0, parseInt(remain, 10) || 0);
       if (cleanRemain <= 0) return 'full';
@@ -3616,8 +3615,7 @@
         if (cleanRemain === 1) return 'urgent';
         return 'ok';
       }
-      if (cleanRemain <= 15) return 'urgent';
-      if (cleanRemain <= 30) return 'warn';
+      if (cleanRemain <= 30) return 'urgent';
       return 'ok';
     }
 
@@ -3630,7 +3628,10 @@
         if (level === 'full') {
           leftEl.textContent = 'SOLD OUT';
         } else if (level === 'urgent' || level === 'warn') {
-          leftEl.textContent = `Tersisa ${cleanRemain} Slot!`;
+          const displayRemain = kind === 'regular'
+            ? Math.min(PUBLIC_REGULAR_MAX_DISPLAY_REMAIN, cleanRemain)
+            : cleanRemain;
+          leftEl.textContent = `Tersisa ${displayRemain} Slot!`;
         } else {
           leftEl.textContent = 'Tersedia';
         }
