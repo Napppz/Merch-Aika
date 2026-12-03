@@ -370,7 +370,9 @@ async function computeNobarStats(runner = db, config = DEFAULT_NOBAR_CONFIG, cur
       tierLabel: ticket.tierLabel || TIER_DEFINITIONS[tier].label,
       qty,
       polaroidQty,
+      polaroidUnitPrice,
       polaroidTotal,
+      polaroidOtsLogs: Array.isArray(ticket.polaroidOtsLogs) ? ticket.polaroidOtsLogs : [],
       participants,
       includesMerch: Boolean(ticket.includesMerch),
       merchBundle: ticket.merchBundle || '',
@@ -516,7 +518,9 @@ function formatTicketSummaryForCheckin(row, ship) {
     shortLabel: ticket.shortLabel || TIER_DEFINITIONS[tier].shortLabel,
     qty,
     polaroidQty,
+    polaroidUnitPrice: Number(ticket.polaroidUnitPrice) || 0,
     polaroidTotal: Number(ticket.polaroidTotal) || 0,
+    polaroidOtsLogs: Array.isArray(ticket.polaroidOtsLogs) ? ticket.polaroidOtsLogs : [],
     participants,
     includesMerch: Boolean(ticket.includesMerch),
     merchBundle: ticket.merchBundle || '',
@@ -1656,6 +1660,179 @@ module.exports = async function handler(req, res) {
             ? 'Paket Merch ditandai sudah diambil!'
             : 'Status pengambilan Merch direset.',
           order: updatedSummary
+        });
+      }
+
+      // ── ADMIN ACTION 3.5: UPDATE / ADD-ON POLAROID OTS (TANPA POTONG KUOTA KURSI) ──
+      if (action === 'admin_update_polaroid') {
+        const adminUser = requireAdmin(req, res);
+        if (!adminUser) return;
+
+        const targetOrderId = String(body.orderId || '').trim().toUpperCase();
+        if (!targetOrderId) {
+          return res.status(400).json({ error: 'Order ID wajib diisi.' });
+        }
+
+        const rawNextQty = body.polaroidQty;
+        if (rawNextQty === undefined || rawNextQty === null || rawNextQty === '') {
+          return res.status(400).json({ error: 'Jumlah Foto Polaroid wajib diisi.' });
+        }
+        const parsedNextQty = parseInt(rawNextQty, 10);
+        if (!Number.isFinite(parsedNextQty) || parsedNextQty < 0) {
+          return res.status(400).json({ error: 'Jumlah Foto Polaroid tidak valid (minimal 0).' });
+        }
+
+        const rawMethod = String(body.paymentMethod || '').trim().toLowerCase();
+        const allowedMethods = new Set(['qris', 'cash', 'adjustment']);
+        const cleanNote = String(body.note || '').trim().slice(0, 240);
+        const adminActor = adminUser.username || String(adminUser.adminId) || 'Admin Nobar';
+
+        const result = await db.withTransaction(async (client) => {
+          const config = await getNobarConfig(client);
+          const maxPolaroidAllowed = Math.max(50, parseInt(config.maxPolaroidPerOrder, 10) || 30);
+          if (parsedNextQty > maxPolaroidAllowed) {
+            throw createHttpError(400, `Maksimal ${maxPolaroidAllowed} Foto Polaroid per pesanan.`);
+          }
+
+          const lockRes = await client.query(
+            'SELECT id, "customerName", email, phone, status, total, items, shipping, notes, date FROM orders WHERE UPPER(id) = $1 FOR UPDATE',
+            [targetOrderId]
+          );
+          if (!lockRes.rows.length) {
+            throw createHttpError(404, 'Pesanan tiket tidak ditemukan.');
+          }
+
+          const orderRow = lockRes.rows[0];
+          const st = String(orderRow.status || '').toLowerCase();
+          if (st === 'cancelled') {
+            throw createHttpError(400, 'Tidak bisa mengubah Polaroid pada pesanan yang sudah dibatalkan.');
+          }
+
+          const shipObj = parseShippingObj(orderRow.shipping);
+          if (!shipObj.isNobar || !shipObj.nobarTicket) {
+            throw createHttpError(400, 'Pesanan ini bukan tiket Event Nobar.');
+          }
+
+          const ticket = shipObj.nobarTicket;
+          const oldQty = Math.max(0, parseInt(ticket.polaroidQty, 10) || 0);
+          const fallbackUnitPrice = Math.max(1000, parseInt(config.pricePolaroid, 10) || 60000);
+          const existingUnitPrice = Number(ticket.polaroidUnitPrice) > 0 ? Number(ticket.polaroidUnitPrice) : fallbackUnitPrice;
+          const oldTotal = oldQty > 0
+            ? (Number(ticket.polaroidTotal) > 0 ? Number(ticket.polaroidTotal) : oldQty * existingUnitPrice)
+            : 0;
+          const unitPrice = oldQty > 0 ? existingUnitPrice : fallbackUnitPrice;
+
+          const baseOrderTotal = Math.max(0, (Number(orderRow.total) || 0) - oldTotal);
+          const nextPolaroidTotal = parsedNextQty > 0 ? parsedNextQty * unitPrice : 0;
+          const nextOrderTotal = baseOrderTotal + nextPolaroidTotal;
+          const deltaQty = parsedNextQty - oldQty;
+          const deltaAmount = nextPolaroidTotal - oldTotal;
+
+          if (deltaQty === 0) {
+            return {
+              unchanged: true,
+              deltaQty: 0,
+              deltaAmount: 0,
+              order: formatTicketSummaryForCheckin(orderRow, shipObj)
+            };
+          }
+
+          const effectiveMethod = deltaQty > 0
+            ? (rawMethod === 'cash' ? 'cash' : 'qris')
+            : (allowedMethods.has(rawMethod) ? rawMethod : 'adjustment');
+
+          const methodLabel = effectiveMethod === 'cash'
+            ? 'Cash / Tunai OTS'
+            : effectiveMethod === 'qris'
+              ? 'QRIS OTS'
+              : 'Koreksi Admin';
+
+          const nowIso = new Date().toISOString();
+          ticket.polaroidQty = parsedNextQty;
+          ticket.polaroidUnitPrice = unitPrice;
+          ticket.polaroidTotal = nextPolaroidTotal;
+          if (!Array.isArray(ticket.polaroidOtsLogs)) {
+            ticket.polaroidOtsLogs = [];
+          }
+          ticket.polaroidOtsLogs.push({
+            at: nowIso,
+            by: adminActor,
+            fromQty: oldQty,
+            toQty: parsedNextQty,
+            deltaQty,
+            deltaAmount,
+            paymentMethod: effectiveMethod,
+            note: cleanNote
+          });
+
+          let parsedItems = [];
+          if (Array.isArray(orderRow.items)) {
+            parsedItems = [...orderRow.items];
+          } else if (typeof orderRow.items === 'string') {
+            try {
+              const tmp = JSON.parse(orderRow.items || '[]');
+              if (Array.isArray(tmp)) parsedItems = tmp;
+            } catch (_) {
+              parsedItems = [];
+            }
+          }
+
+          parsedItems = parsedItems.filter((it) => !(it && (it.id === 'nobar-addon-polaroid' || it.is_nobar_addon)));
+          if (parsedNextQty > 0) {
+            parsedItems.push({
+              id: 'nobar-addon-polaroid',
+              name: 'Tambahan Foto Polaroid (Event Nobar)',
+              price: unitPrice,
+              qty: parsedNextQty,
+              category: 'Add-on Nobar',
+              is_nobar_addon: true
+            });
+          }
+
+          const updateRes = await client.query(
+            `UPDATE orders
+             SET total = $1, items = $2, shipping = $3, updated_at = NOW()
+             WHERE id = $4
+             RETURNING id, "customerName", email, phone, status, total, items, shipping, notes, date`,
+            [nextOrderTotal, JSON.stringify(parsedItems), JSON.stringify(shipObj), orderRow.id]
+          );
+
+          const historyNote = deltaQty > 0
+            ? `Tambah Foto Polaroid OTS (+${deltaQty} foto → total ${parsedNextQty} foto, +Rp ${deltaAmount.toLocaleString('id-ID')}) • Bayar: ${methodLabel}${cleanNote ? ` • Catatan: ${cleanNote}` : ''}`
+            : `Koreksi/Kurangi Foto Polaroid (${oldQty} → ${parsedNextQty} foto, selisih -Rp ${Math.abs(deltaAmount).toLocaleString('id-ID')})${cleanNote ? ` • Catatan: ${cleanNote}` : ''}`;
+
+          await recordOrderStatusHistory(client, {
+            orderId: orderRow.id,
+            fromStatus: orderRow.status,
+            toStatus: orderRow.status,
+            actorType: 'admin',
+            actorName: adminActor,
+            note: historyNote
+          });
+
+          const updatedRow = updateRes.rows[0];
+          return {
+            unchanged: false,
+            deltaQty,
+            deltaAmount,
+            paymentMethod: effectiveMethod,
+            order: formatTicketSummaryForCheckin(updatedRow, parseShippingObj(updatedRow.shipping))
+          };
+        });
+
+        const msg = result.unchanged
+          ? 'Jumlah Foto Polaroid tidak berubah.'
+          : result.deltaQty > 0
+            ? `Berhasil tambah +${result.deltaQty} Foto Polaroid OTS (Total: ${result.order.polaroidQty} foto)!`
+            : `Jumlah Foto Polaroid diperbarui menjadi ${result.order.polaroidQty} foto.`;
+
+        return res.status(200).json({
+          success: true,
+          unchanged: result.unchanged,
+          deltaQty: result.deltaQty,
+          deltaAmount: result.deltaAmount,
+          message: msg,
+          order: result.order
         });
       }
 

@@ -504,6 +504,124 @@
       user-select: none !important;
     }
 
+    .btn-polaroid {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-width: 118px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      background: rgba(14, 165, 233, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.48);
+      color: #7dd3fc;
+      padding: 6px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 0.78rem;
+      line-height: 1.2;
+      font-family: var(--font-body);
+      font-weight: 700;
+      transition: var(--transition);
+    }
+
+    .btn-polaroid:hover {
+      background: rgba(14, 165, 233, 0.28);
+      color: #e0f2fe;
+    }
+
+    .polaroid-stepper-row {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .polaroid-step-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      background: rgba(3, 9, 31, 0.8);
+      color: var(--white);
+      font-size: 1.3rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: var(--transition);
+    }
+
+    .polaroid-step-btn:hover:not(:disabled) {
+      background: rgba(41, 182, 246, 0.2);
+      border-color: var(--aqua);
+    }
+
+    .polaroid-step-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .polaroid-quick-row {
+      display: flex;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+      margin-top: 0.55rem;
+    }
+
+    .polaroid-quick-btn {
+      background: rgba(41, 182, 246, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.36);
+      color: #7dd3fc;
+      padding: 0.38rem 0.72rem;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .polaroid-quick-btn:hover {
+      background: rgba(41, 182, 246, 0.28);
+      color: #ffffff;
+    }
+
+    .polaroid-quick-btn.reset {
+      background: rgba(148, 163, 184, 0.12);
+      border-color: rgba(148, 163, 184, 0.32);
+      color: #cbd5e1;
+    }
+
+    .polaroid-pay-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.65rem;
+    }
+
+    .polaroid-pay-opt {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.7rem 0.85rem;
+      border-radius: 10px;
+      border: 1.5px solid rgba(148, 163, 184, 0.28);
+      background: rgba(3, 9, 31, 0.65);
+      color: var(--text-muted);
+      font-weight: 800;
+      font-size: 0.86rem;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .polaroid-pay-opt.active {
+      border-color: #22c55e;
+      background: rgba(34, 197, 94, 0.16);
+      color: #86efac;
+      box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.25);
+    }
+
     .manual-wa-grid-tier {
       display: grid;
       grid-template-columns: 1.5fr 1fr;
@@ -1265,7 +1383,8 @@
 
       .btn-edit,
       .btn-del,
-      .btn-qr {
+      .btn-qr,
+      .btn-polaroid {
         padding: 8px 14px !important;
         min-height: 36px !important;
         display: inline-flex;
@@ -2699,6 +2818,96 @@
           <button type="submit" class="btn-primary" id="btnSubmitManualWa"
             style="background:linear-gradient(135deg,#16a34a,#22c55e);border:none;">
             ✅ Simpan &amp; Buat E-Tiket QR
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: KELOLA ADD-ON POLAROID OTS (TAMBAH / KOREKSI TANPA POTONG KUOTA KURSI) -->
+  <div class="modal-overlay" id="nobarPolaroidModal" style="z-index: 10025;" onclick="if(event.target===this) closeNobarPolaroidModal()">
+    <div class="modal" style="max-width:500px; max-height:92vh; overflow-y:auto;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:0.85rem;">
+        <h2 style="margin:0;color:#7dd3fc;">📸 Add-on Foto Polaroid (OTS)</h2>
+        <button type="button" onclick="closeNobarPolaroidModal()"
+          style="background:rgba(148,163,184,0.14);border:1px solid rgba(148,163,184,0.3);color:#e2e8f0;width:34px;height:34px;border-radius:8px;cursor:pointer;font-size:1rem;font-weight:700;display:flex;align-items:center;justify-content:center;">✕</button>
+      </div>
+
+      <div id="otsPolaroidOrderMeta"
+        style="background:rgba(3,9,31,0.68);border:1px solid rgba(56,189,248,0.32);border-radius:10px;padding:0.85rem 1rem;margin-bottom:1rem;font-size:0.82rem;line-height:1.5;color:#cbd5e1;">
+      </div>
+
+      <form id="nobarPolaroidForm" onsubmit="submitNobarPolaroidForm(event)">
+        <div class="form-group">
+          <label for="otsPolaroidQtyInput">Total Jumlah Foto Polaroid untuk Pesanan Ini</label>
+          <div class="polaroid-stepper-row">
+            <button type="button" class="polaroid-step-btn" id="btnOtsPolaroidMinus" onclick="adjustOtsPolaroidQty(-1)" aria-label="Kurangi 1 foto">−</button>
+            <input type="number" id="otsPolaroidQtyInput" min="0" max="50" value="0" oninput="updateOtsPolaroidPreview()"
+              style="text-align:center;font-size:1.15rem;font-weight:800;color:var(--white);" />
+            <button type="button" class="polaroid-step-btn" id="btnOtsPolaroidPlus" onclick="adjustOtsPolaroidQty(1)" aria-label="Tambah 1 foto">+</button>
+          </div>
+          <div class="polaroid-quick-row">
+            <button type="button" class="polaroid-quick-btn" onclick="adjustOtsPolaroidQty(1)">+1 Foto</button>
+            <button type="button" class="polaroid-quick-btn" onclick="adjustOtsPolaroidQty(2)">+2 Foto</button>
+            <button type="button" class="polaroid-quick-btn" onclick="adjustOtsPolaroidQty(3)">+3 Foto</button>
+            <button type="button" class="polaroid-quick-btn reset" onclick="setOtsPolaroidQtyDirect(0)">Set 0</button>
+          </div>
+          <div style="font-size:0.75rem;color:var(--text-muted);margin-top:0.45rem;">
+            Bisa ditambah untuk pembelian OTS atau dikurangi jika panitia salah input. <strong>Tidak memotong kuota kursi.</strong>
+          </div>
+        </div>
+
+        <div class="form-group" id="otsPolaroidPayMethodGroup">
+          <label>Metode Pembayaran OTS</label>
+          <div class="polaroid-pay-grid">
+            <button type="button" class="polaroid-pay-opt active" id="otsPayBtnQris" data-method="qris" onclick="selectOtsPolaroidPayMethod('qris')">
+              📱 QRIS
+            </button>
+            <button type="button" class="polaroid-pay-opt" id="otsPayBtnCash" data-method="cash" onclick="selectOtsPolaroidPayMethod('cash')">
+              💵 Cash / Tunai
+            </button>
+          </div>
+        </div>
+
+        <div id="otsPolaroidQrisBox"
+          style="background:rgba(3,9,31,0.72);border:1px solid rgba(56,189,248,0.4);border-radius:12px;padding:0.95rem 1rem;margin-bottom:1rem;text-align:center;">
+          <div style="font-size:0.8rem;font-weight:800;color:#7dd3fc;margin-bottom:0.65rem;">
+            📱 Scan QRIS Resmi Aika Sesilia
+          </div>
+          <div style="background:#ffffff;padding:0.6rem;border-radius:12px;display:inline-block;max-width:215px;width:100%;box-shadow:0 8px 24px rgba(0,0,0,0.45);">
+            <img src="/images/Qris/Qris.jpeg" alt="QRIS Resmi Aika Sesilia" style="width:100%;height:auto;display:block;border-radius:6px;" />
+          </div>
+          <div id="otsPolaroidQrisAmountLabel" style="margin-top:0.65rem;font-size:0.8rem;color:var(--text-muted);font-weight:700;">
+            Pilih jumlah tambahan foto di atas untuk melihat nominal bayar
+          </div>
+        </div>
+
+        <div id="otsPolaroidCorrectionNotice"
+          style="display:none;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.42);border-radius:10px;padding:0.7rem 0.9rem;margin-bottom:1rem;font-size:0.8rem;color:#fde68a;line-height:1.45;">
+          ⚠️ <strong>Mode Koreksi Jumlah:</strong> Jumlah Polaroid berkurang dari sebelumnya. Total pesanan &amp; rekap Polaroid akan otomatis disesuaikan.
+        </div>
+
+        <div id="otsPolaroidSummaryBox"
+          style="background:rgba(3,9,31,0.78);border:1px solid rgba(56,189,248,0.38);border-radius:10px;padding:0.9rem 1rem;margin-bottom:1rem;display:flex;align-items:center;justify-content:space-between;gap:0.85rem;flex-wrap:wrap;">
+          <div>
+            <div id="otsPolaroidDeltaLabel" style="font-size:0.78rem;color:var(--text-muted);">Perubahan Polaroid</div>
+            <div id="otsPolaroidTransitionText" style="font-size:0.84rem;color:#e2e8f0;margin-top:2px;font-weight:700;">0 foto → 0 foto</div>
+            <div id="otsPolaroidNewTotalText" style="font-size:0.74rem;color:var(--text-muted);margin-top:2px;">Total pesanan baru: Rp 0</div>
+          </div>
+          <div id="otsPolaroidDeltaAmount" style="font-size:1.3rem;font-weight:800;color:#4ade80;white-space:nowrap;">Rp 0</div>
+        </div>
+
+        <div id="otsPolaroidHistoryWrap"
+          style="display:none;background:rgba(3,9,31,0.52);border:1px solid rgba(148,163,184,0.22);border-radius:10px;padding:0.75rem 0.9rem;margin-bottom:1rem;">
+          <div style="font-size:0.74rem;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:0.45rem;">Riwayat Polaroid OTS</div>
+          <div id="otsPolaroidHistoryList" style="display:flex;flex-direction:column;gap:0.35rem;font-size:0.76rem;color:#cbd5e1;"></div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-ghost" onclick="closeNobarPolaroidModal()">Batal</button>
+          <button type="submit" class="btn-primary" id="btnSubmitOtsPolaroid" disabled
+            style="background:linear-gradient(135deg,#0284c7,#2563eb);border:none;">
+            ✅ Simpan Polaroid
           </button>
         </div>
       </form>
@@ -4542,7 +4751,10 @@
 
         const isManualWa = a.registrationSource === 'whatsapp_manual';
         const isVerifiedStatus = ['paid', 'shipped', 'completed'].includes(String(a.status || '').toLowerCase());
+        const isCancelledStatus = String(a.status || '').toLowerCase() === 'cancelled';
         const isManualDummyEmail = String(a.email || '').toLowerCase().endsWith('@nobar.manual');
+        const polCount = Math.max(0, parseInt(a.polaroidQty, 10) || 0);
+        const hasOtsPolLog = Array.isArray(a.polaroidOtsLogs) && a.polaroidOtsLogs.length > 0;
         const merchShortText = '+ 2 Photocard Eksklusif';
 
         return `
@@ -4555,7 +4767,7 @@
             <td style="white-space:nowrap;">
               ${tierBadge}
               ${a.includesMerch ? `<div style="font-size:0.72rem;color:var(--gold);margin-top:4px;white-space:nowrap;">${merchShortText}</div>` : ''}
-              ${(parseInt(a.polaroidQty, 10) || 0) > 0 ? `<div style="font-size:0.72rem;color:#7dd3fc;margin-top:3px;font-weight:700;white-space:nowrap;">📸 +${parseInt(a.polaroidQty, 10)} Foto Polaroid</div>` : ''}
+              ${polCount > 0 ? `<div style="font-size:0.72rem;color:#7dd3fc;margin-top:3px;font-weight:700;white-space:nowrap;">📸 +${polCount} Foto Polaroid${hasOtsPolLog ? ' <span style="color:#4ade80;font-size:0.66rem;">(OTS)</span>' : ''}</div>` : ''}
             </td>
             <td style="font-size:0.82rem;color:var(--white);line-height:1.45;">${participantsHtml}</td>
             <td style="font-weight:800;color:var(--aqua);white-space:nowrap;">${a.qty} Kursi</td>
@@ -4574,7 +4786,7 @@
             ? `<div style="margin-top:4px;font-size:0.7rem;color:#4ade80;">✓ Check-in ${new Date(a.checkedInAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} WIB</div>`
             : ''}
               ${a.includesMerch && (a.status === 'paid' || a.status === 'completed')
-            ? `<div style="margin-top:2px;font-size:0.69rem;color:${a.merchClaimed ? '#4ade80' : '#fbbf24'};">${a.merchClaimed ? '🎁 Merch Diambil ✓' : '🎁 Merch Belum Diambil'}</div>`
+            ? `<div style="margin-top:4px;font-size:0.69rem;white-space:nowrap;color:${a.merchClaimed ? '#4ade80' : '#fbbf24'};">${a.merchClaimed ? 'Merch Diambil ✓' : 'Merch Belum Diambil'}</div>`
             : ''}
             </td>
             <td>
@@ -4582,6 +4794,9 @@
                 ${isVerifiedStatus
             ? `<button type="button" class="btn-qr" data-oid="${safeOid}" onclick="openAdminNobarQrModal(this.dataset.oid)">🎫 QR E-Tiket</button>`
             : `<span class="btn-qr btn-qr-spacer" aria-hidden="true">🎫 QR E-Tiket</span>`}
+                ${!isCancelledStatus
+            ? `<button type="button" class="btn-polaroid" data-oid="${safeOid}" onclick="openNobarPolaroidModal(this.dataset.oid)" title="Tambah atau koreksi Foto Polaroid (OTS)">📸 ${polCount > 0 ? `Polaroid (${polCount})` : '+ Polaroid'}</button>`
+            : `<span class="btn-polaroid btn-qr-spacer" aria-hidden="true">📸 + Polaroid</span>`}
                 <button class="btn-edit" data-oid="${safeOid}" onclick="viewOrder(this.dataset.oid)">Detail &amp; Verifikasi</button>
                 <button class="btn-del" data-oid="${safeOid}" onclick="deleteOrder(this.dataset.oid)" title="Hapus pesanan tiket ini">🗑 Hapus</button>
               </div>
@@ -4591,6 +4806,13 @@
       }).join('');
     }
 
+    function formatPolaroidOtsMethodLabel(method) {
+      const m = String(method || '').toLowerCase();
+      if (m === 'cash') return 'Cash';
+      if (m === 'qris') return 'QRIS';
+      return 'Koreksi';
+    }
+
     function exportNobarAttendeesCSV() {
       const list = (adminNobarData.attendees || []).filter(a => a.status !== 'cancelled');
       if (list.length === 0) {
@@ -4598,13 +4820,19 @@
         return;
       }
 
-      const headers = ['No', 'Event Nobar', 'Order ID', 'Sumber Pendaftaran', 'Kategori Tiket', 'Nama Peserta', 'Urutan Kursi di Pesanan', 'Termasuk Merch', 'Tambahan Foto Polaroid (Per Pesanan)', 'Status Pembayaran', 'Email Akun', 'No HP', 'Total Pesanan (Rp)', 'Tanggal Pesan'];
+      const headers = ['No', 'Event Nobar', 'Order ID', 'Sumber Pendaftaran', 'Kategori Tiket', 'Nama Peserta', 'Urutan Kursi di Pesanan', 'Termasuk Merch', 'Tambahan Foto Polaroid (Per Pesanan)', 'Riwayat Polaroid OTS', 'Status Pembayaran', 'Email Akun', 'No HP', 'Total Pesanan (Rp)', 'Tanggal Pesan'];
       const rows = [headers.join(',')];
       let counter = 1;
 
       for (const a of list) {
         const parts = Array.isArray(a.participants) && a.participants.length ? a.participants : [a.customerName];
         const polCount = Math.max(0, parseInt(a.polaroidQty, 10) || 0);
+        const otsSummary = Array.isArray(a.polaroidOtsLogs) && a.polaroidOtsLogs.length
+          ? a.polaroidOtsLogs.map(log => {
+              const sign = (Number(log.deltaQty) || 0) > 0 ? `+${log.deltaQty}` : `${log.deltaQty}`;
+              return `${sign} ${formatPolaroidOtsMethodLabel(log.paymentMethod)}`;
+            }).join('; ')
+          : '-';
         const merchCsv = a.includesMerch ? 'Ya (2 Photocard Eksklusif)' : 'Tidak';
         parts.forEach((pName, idx) => {
           const cols = [
@@ -4617,6 +4845,7 @@
             `${idx + 1} dari ${a.qty}`,
             merchCsv,
             polCount > 0 ? `${polCount} Foto` : '0',
+            otsSummary,
             a.status,
             String(a.email || '').endsWith('@nobar.manual') ? '-' : a.email,
             a.phone || '-',
@@ -5252,7 +5481,7 @@
         ${formatPrice(o.total)}
         ${isDp ? `
           <div style="font-size:0.73rem;color:#fde047;font-weight:600;margin-top:3px;">
-            ⚡ DP: ${formatPrice(dpAmount)}
+            DP: ${formatPrice(dpAmount)}
             ${shipObj?.pelunasanStatus === 'verified'
               ? '<div style="color:#4ade80;font-weight:700;margin-top:2px;">✅ Lunas 100%</div>'
               : shipObj?.pelunasanStatus === 'pending_verification'
@@ -5358,7 +5587,7 @@
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.6rem;flex-wrap:wrap;gap:0.5rem;">
         <h4 style="color:#4ade80;margin:0;font-size:0.93rem">📸 BUKTI PEMBAYARAN ${isNobarOrder ? 'QRIS TIKET NOBAR' : (isDp ? '1 — DP 50% (UANG MUKA)' : 'QRIS (100%)')}</h4>
         <div style="display:flex;gap:0.4rem;flex-wrap:wrap;align-items:center;">
-          ${isDp ? `<span style="background:rgba(234,179,8,0.2);color:#fde047;border:1px solid rgba(234,179,8,0.4);padding:3px 9px;border-radius:12px;font-size:0.74rem;font-weight:bold;">⚡ Tagihan DP: ${formatPrice(dpAmount)}</span>` : ''}
+          ${isDp ? `<span style="background:rgba(234,179,8,0.2);color:#fde047;border:1px solid rgba(234,179,8,0.4);padding:3px 9px;border-radius:12px;font-size:0.74rem;font-weight:bold;">Tagihan DP: ${formatPrice(dpAmount)}</span>` : ''}
           ${isInitialVerified ? '<span style="background:rgba(34,197,94,0.2);color:#4ade80;border:1px solid rgba(34,197,94,0.45);padding:3px 9px;border-radius:12px;font-size:0.74rem;font-weight:bold;">✅ Sudah Diverifikasi</span>' : ''}
           ${shipObj.reuploadRequested && order.status === 'pending' ? '<span style="background:rgba(245,158,11,0.2);color:#fbbf24;border:1px solid rgba(245,158,11,0.45);padding:3px 9px;border-radius:12px;font-size:0.74rem;font-weight:bold;">🔄 Menunggu Upload Ulang Pembeli</span>' : ''}
         </div>
@@ -5476,9 +5705,23 @@
           ${(nbTicket.participants || []).map(p => `<li>${escapeHtml(p)}</li>`).join('')}
         </ol>
         <div><strong>Aturan Kursi:</strong> ${escapeHtml(nbTicket.seatRule || '-')}</div>
-        ${(parseInt(nbTicket.polaroidQty, 10) || 0) > 0 ? `
-          <div style="margin-top:0.35rem; color:#7dd3fc; font-weight:700;">
-            📸 Tambahan Foto Polaroid: <strong>${parseInt(nbTicket.polaroidQty, 10)} Foto</strong> (${formatPrice(nbTicket.polaroidTotal || 0)})
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;margin-top:0.4rem;">
+          <div style="color:${(parseInt(nbTicket.polaroidQty, 10) || 0) > 0 ? '#7dd3fc' : 'var(--text-muted)'}; font-weight:${(parseInt(nbTicket.polaroidQty, 10) || 0) > 0 ? '700' : '500'};">
+            📸 Foto Polaroid: <strong>${parseInt(nbTicket.polaroidQty, 10) || 0} Foto</strong>${(parseInt(nbTicket.polaroidQty, 10) || 0) > 0 ? ` (${formatPrice(nbTicket.polaroidTotal || 0)})` : ''}
+          </div>
+          ${String(order.status || '').toLowerCase() !== 'cancelled' ? `
+            <button type="button" class="btn-secondary" data-oid="${safeOrderId}" onclick="openNobarPolaroidModal(this.dataset.oid)" style="padding:0.25rem 0.7rem;font-size:0.74rem;border-color:rgba(56,189,248,0.5);color:#7dd3fc;">
+              📸 Tambah / Edit Polaroid
+            </button>
+          ` : ''}
+        </div>
+        ${Array.isArray(nbTicket.polaroidOtsLogs) && nbTicket.polaroidOtsLogs.length > 0 ? `
+          <div style="margin-top:0.35rem;font-size:0.74rem;color:#94a3b8;display:flex;gap:0.35rem;flex-wrap:wrap;">
+            ${nbTicket.polaroidOtsLogs.map(log => {
+              const sign = (Number(log.deltaQty) || 0) > 0 ? `+${log.deltaQty}` : `${log.deltaQty}`;
+              const color = (Number(log.deltaQty) || 0) > 0 ? '#4ade80' : '#fbbf24';
+              return `<span style="background:rgba(3,9,31,0.65);border:1px solid rgba(148,163,184,0.28);padding:2px 7px;border-radius:999px;color:${color};font-weight:700;">OTS ${sign} (${escapeHtml(formatPolaroidOtsMethodLabel(log.paymentMethod))})</span>`;
+            }).join('')}
           </div>
         ` : ''}
         ${nbTicket.includesMerch ? `
@@ -5518,7 +5761,7 @@
       <div class="form-group"><label>Customer</label><input readonly value="${escapeHtml(order.customerName)}" style="background:rgba(3,9,31,0.6)"></div>
       <div class="form-group"><label>Email</label><input readonly value="${escapeHtml(order.email)}" style="background:rgba(3,9,31,0.6)"></div>
       <div class="form-group"><label>No. HP / WhatsApp</label><input readonly value="${escapeHtml(buyerPhone || '-')}" style="background:rgba(3,9,31,0.6)"></div>
-      <div class="form-group"><label>Skema Pembayaran</label><input readonly value="${isDp ? '⚡ DP 50% (Uang Muka)' : '💎 Bayar Penuh (100%)'}" style="background:rgba(3,9,31,0.6); color:${isDp ? '#fde047' : 'var(--aqua)'}; font-weight:bold;"></div>
+      <div class="form-group"><label>Skema Pembayaran</label><input readonly value="${isDp ? 'DP 50% (Uang Muka)' : 'Bayar Penuh (100%)'}" style="background:rgba(3,9,31,0.6); color:${isDp ? '#fde047' : 'var(--aqua)'}; font-weight:bold;"></div>
       ${isDp ? `
         <div class="form-group"><label>Nominal DP 50% (Transfer)</label><input readonly value="${formatPrice(dpAmount)}" style="background:rgba(3,9,31,0.6); color:#4ade80; font-weight:bold;"></div>
       ` : `
@@ -6847,10 +7090,324 @@
       }
     }
 
+    let lastQrScannedOrder = null;
+    let lastQrScannedRawCode = '';
+    let otsPolaroidState = {
+      orderId: '',
+      oldQty: 0,
+      unitPrice: 60000,
+      baseTotal: 0,
+      paymentMethod: 'qris',
+      maxQty: 50
+    };
+
+    async function openNobarPolaroidModal(orderId) {
+      const cleanOid = String(orderId || '').trim().toUpperCase();
+      if (!cleanOid) return;
+
+      let target = (adminNobarData.attendees || []).find(a => String(a.orderId || '').toUpperCase() === cleanOid);
+      if (!target && lastQrScannedOrder && String(lastQrScannedOrder.id || '').toUpperCase() === cleanOid) {
+        target = {
+          orderId: lastQrScannedOrder.id,
+          customerName: lastQrScannedOrder.customerName,
+          tierLabel: lastQrScannedOrder.tierLabel,
+          participants: lastQrScannedOrder.participants,
+          qty: lastQrScannedOrder.qty,
+          total: lastQrScannedOrder.total,
+          status: lastQrScannedOrder.status,
+          polaroidQty: lastQrScannedOrder.polaroidQty,
+          polaroidUnitPrice: lastQrScannedOrder.polaroidUnitPrice,
+          polaroidTotal: lastQrScannedOrder.polaroidTotal,
+          polaroidOtsLogs: lastQrScannedOrder.polaroidOtsLogs || []
+        };
+      }
+
+      if (!target) {
+        try {
+          const res = await adminFetch('/api/orders?id=' + encodeURIComponent(cleanOid));
+          const ord = await res.json();
+          if (res.ok && ord) {
+            let shipObj = {};
+            try { shipObj = typeof ord.shipping === 'string' ? JSON.parse(ord.shipping) : (ord.shipping || {}); } catch (_) { }
+            const nb = shipObj.nobarTicket || {};
+            target = {
+              orderId: ord.id,
+              customerName: ord.customerName,
+              tierLabel: nb.tierLabel || nb.tier || 'Tiket Nobar',
+              participants: Array.isArray(nb.participants) ? nb.participants : [ord.customerName],
+              qty: parseInt(nb.qty, 10) || 1,
+              total: Number(ord.total) || 0,
+              status: ord.status,
+              polaroidQty: Math.max(0, parseInt(nb.polaroidQty, 10) || 0),
+              polaroidUnitPrice: Number(nb.polaroidUnitPrice) || 0,
+              polaroidTotal: Number(nb.polaroidTotal) || 0,
+              polaroidOtsLogs: Array.isArray(nb.polaroidOtsLogs) ? nb.polaroidOtsLogs : []
+            };
+          }
+        } catch (_) { }
+      }
+
+      if (!target) {
+        showToast('❌ Data pesanan tiket tidak ditemukan');
+        return;
+      }
+      if (String(target.status || '').toLowerCase() === 'cancelled') {
+        showToast('❌ Pesanan yang sudah dibatalkan tidak bisa ditambah Polaroid');
+        return;
+      }
+
+      const cfg = adminNobarData.viewedConfig || adminNobarData.config || {};
+      const oldQty = Math.max(0, parseInt(target.polaroidQty, 10) || 0);
+      const fallbackPrice = Math.max(1000, parseInt(cfg.pricePolaroid, 10) || 60000);
+      const unitPrice = oldQty > 0 && Number(target.polaroidUnitPrice) > 0
+        ? Number(target.polaroidUnitPrice)
+        : fallbackPrice;
+      const oldPolTotal = oldQty > 0
+        ? (Number(target.polaroidTotal) > 0 ? Number(target.polaroidTotal) : oldQty * unitPrice)
+        : 0;
+      const baseTotal = Math.max(0, (Number(target.total) || 0) - oldPolTotal);
+      const maxQty = Math.max(50, parseInt(cfg.maxPolaroidPerOrder, 10) || 30);
+
+      otsPolaroidState = {
+        orderId: target.orderId,
+        oldQty,
+        unitPrice,
+        baseTotal,
+        paymentMethod: 'qris',
+        maxQty
+      };
+
+      const participantsText = Array.isArray(target.participants) && target.participants.length
+        ? target.participants.join(', ')
+        : (target.customerName || '-');
+
+      const metaEl = document.getElementById('otsPolaroidOrderMeta');
+      if (metaEl) {
+        metaEl.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.35rem;">
+            <strong style="font-family:monospace;color:var(--aqua);font-size:0.86rem;">#${escapeHtml(target.orderId)}</strong>
+            <span style="background:rgba(41,182,246,0.18);color:#7dd3fc;padding:2px 8px;border-radius:999px;font-size:0.72rem;font-weight:800;">${escapeHtml(target.tierLabel || 'Tiket Nobar')} • ${parseInt(target.qty, 10) || 1} Kursi</span>
+          </div>
+          <div><strong style="color:var(--white);">${escapeHtml(target.customerName || '-')}</strong>${participantsText !== target.customerName ? ` <span style="color:var(--text-muted);">(${escapeHtml(participantsText)})</span>` : ''}</div>
+          <div style="margin-top:0.25rem;font-size:0.77rem;color:#94a3b8;">
+            Saat ini: <strong style="color:#7dd3fc;">${oldQty} Foto Polaroid</strong> • Harga satuan: <strong style="color:var(--white);">${formatPrice(unitPrice)}</strong> / foto
+          </div>
+        `;
+      }
+
+      const qtyInput = document.getElementById('otsPolaroidQtyInput');
+      if (qtyInput) {
+        qtyInput.max = String(maxQty);
+        qtyInput.value = String(oldQty);
+      }
+
+      const histWrap = document.getElementById('otsPolaroidHistoryWrap');
+      const histList = document.getElementById('otsPolaroidHistoryList');
+      const logs = Array.isArray(target.polaroidOtsLogs) ? target.polaroidOtsLogs : [];
+      if (histWrap && histList) {
+        if (logs.length > 0) {
+          histWrap.style.display = 'block';
+          histList.innerHTML = logs.slice().reverse().map(log => {
+            const dQty = Number(log.deltaQty) || 0;
+            const dAmt = Number(log.deltaAmount) || 0;
+            const sign = dQty > 0 ? `+${dQty}` : `${dQty}`;
+            const amtText = dAmt >= 0 ? `+${formatPrice(dAmt)}` : `-${formatPrice(Math.abs(dAmt))}`;
+            const badgeColor = dQty > 0 ? '#4ade80' : '#fbbf24';
+            const timeStr = log.at
+              ? new Date(log.at).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' WIB'
+              : '-';
+            return `
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.5rem;padding:0.35rem 0.5rem;background:rgba(15,23,42,0.55);border-radius:7px;">
+                <div>
+                  <strong style="color:${badgeColor};">${sign} Foto</strong> (${log.fromQty} → ${log.toQty})
+                  • <span style="color:#7dd3fc;font-weight:700;">${escapeHtml(formatPolaroidOtsMethodLabel(log.paymentMethod))}</span>
+                  ${log.note ? `<div style="color:#94a3b8;font-size:0.72rem;margin-top:2px;">"${escapeHtml(log.note)}"</div>` : ''}
+                  <div style="color:#64748b;font-size:0.7rem;margin-top:2px;">${timeStr}${log.by ? ` • oleh ${escapeHtml(log.by)}` : ''}</div>
+                </div>
+                <strong style="color:${badgeColor};white-space:nowrap;">${amtText}</strong>
+              </div>
+            `;
+          }).join('');
+        } else {
+          histWrap.style.display = 'none';
+          histList.innerHTML = '';
+        }
+      }
+
+      selectOtsPolaroidPayMethod('qris');
+      updateOtsPolaroidPreview();
+      document.getElementById('nobarPolaroidModal')?.classList.add('show');
+    }
+
+    function closeNobarPolaroidModal() {
+      document.getElementById('nobarPolaroidModal')?.classList.remove('show');
+    }
+
+    function selectOtsPolaroidPayMethod(method) {
+      otsPolaroidState.paymentMethod = method === 'cash' ? 'cash' : 'qris';
+      document.getElementById('otsPayBtnQris')?.classList.toggle('active', otsPolaroidState.paymentMethod === 'qris');
+      document.getElementById('otsPayBtnCash')?.classList.toggle('active', otsPolaroidState.paymentMethod === 'cash');
+      updateOtsPolaroidPreview();
+    }
+
+    function adjustOtsPolaroidQty(delta) {
+      const input = document.getElementById('otsPolaroidQtyInput');
+      if (!input) return;
+      const cur = Math.max(0, parseInt(input.value, 10) || 0);
+      const next = Math.max(0, Math.min(otsPolaroidState.maxQty, cur + delta));
+      input.value = String(next);
+      updateOtsPolaroidPreview();
+    }
+
+    function setOtsPolaroidQtyDirect(val) {
+      const input = document.getElementById('otsPolaroidQtyInput');
+      if (!input) return;
+      const next = Math.max(0, Math.min(otsPolaroidState.maxQty, parseInt(val, 10) || 0));
+      input.value = String(next);
+      updateOtsPolaroidPreview();
+    }
+
+    function updateOtsPolaroidPreview() {
+      const input = document.getElementById('otsPolaroidQtyInput');
+      const nextQty = Math.max(0, Math.min(otsPolaroidState.maxQty, parseInt(input?.value, 10) || 0));
+      const { oldQty, unitPrice, baseTotal, maxQty } = otsPolaroidState;
+      const deltaQty = nextQty - oldQty;
+      const deltaAmount = deltaQty * unitPrice;
+      const newTotal = baseTotal + (nextQty * unitPrice);
+
+      const minusBtn = document.getElementById('btnOtsPolaroidMinus');
+      const plusBtn = document.getElementById('btnOtsPolaroidPlus');
+      if (minusBtn) minusBtn.disabled = nextQty <= 0;
+      if (plusBtn) plusBtn.disabled = nextQty >= maxQty;
+
+      const payGroup = document.getElementById('otsPolaroidPayMethodGroup');
+      const qrisBox = document.getElementById('otsPolaroidQrisBox');
+      const qrisAmtLbl = document.getElementById('otsPolaroidQrisAmountLabel');
+      const corrNotice = document.getElementById('otsPolaroidCorrectionNotice');
+      const showQris = deltaQty >= 0 && otsPolaroidState.paymentMethod === 'qris';
+      if (payGroup) payGroup.style.display = deltaQty < 0 ? 'none' : 'block';
+      if (qrisBox) qrisBox.style.display = showQris ? 'block' : 'none';
+      if (corrNotice) corrNotice.style.display = deltaQty < 0 ? 'block' : 'none';
+      if (qrisAmtLbl) {
+        if (deltaQty > 0) {
+          qrisAmtLbl.innerHTML = `Total bayar QRIS: <strong style="color:#4ade80;">${formatPrice(deltaAmount)}</strong> (${deltaQty} × ${formatPrice(unitPrice)})`;
+        } else {
+          qrisAmtLbl.textContent = 'Pilih jumlah tambahan foto di atas untuk melihat nominal bayar';
+        }
+      }
+
+      const deltaLbl = document.getElementById('otsPolaroidDeltaLabel');
+      const transEl = document.getElementById('otsPolaroidTransitionText');
+      const newTotEl = document.getElementById('otsPolaroidNewTotalText');
+      const amtEl = document.getElementById('otsPolaroidDeltaAmount');
+      const submitBtn = document.getElementById('btnSubmitOtsPolaroid');
+
+      if (transEl) transEl.textContent = `${oldQty} foto → ${nextQty} foto`;
+      if (newTotEl) newTotEl.textContent = `Total pesanan baru: ${formatPrice(newTotal)}`;
+
+      if (deltaQty > 0) {
+        if (deltaLbl) deltaLbl.textContent = `Tagihan Tambahan OTS (+${deltaQty} foto)`;
+        if (amtEl) {
+          amtEl.textContent = `+${formatPrice(deltaAmount)}`;
+          amtEl.style.color = '#4ade80';
+        }
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = `✅ Simpan +${deltaQty} Polaroid OTS`;
+          submitBtn.style.background = 'linear-gradient(135deg,#16a34a,#22c55e)';
+        }
+      } else if (deltaQty < 0) {
+        if (deltaLbl) deltaLbl.textContent = `Koreksi Pengurangan (${deltaQty} foto)`;
+        if (amtEl) {
+          amtEl.textContent = `-${formatPrice(Math.abs(deltaAmount))}`;
+          amtEl.style.color = '#fbbf24';
+        }
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = `✏️ Simpan Koreksi (${nextQty} Foto)`;
+          submitBtn.style.background = 'linear-gradient(135deg,#d97706,#f59e0b)';
+        }
+      } else {
+        if (deltaLbl) deltaLbl.textContent = 'Belum ada perubahan jumlah';
+        if (amtEl) {
+          amtEl.textContent = 'Rp 0';
+          amtEl.style.color = 'var(--text-muted)';
+        }
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = '✅ Simpan Polaroid';
+          submitBtn.style.background = 'linear-gradient(135deg,#0284c7,#2563eb)';
+        }
+      }
+    }
+
+    async function submitNobarPolaroidForm(event) {
+      event.preventDefault();
+      const input = document.getElementById('otsPolaroidQtyInput');
+      const nextQty = Math.max(0, Math.min(otsPolaroidState.maxQty, parseInt(input?.value, 10) || 0));
+      const deltaQty = nextQty - otsPolaroidState.oldQty;
+      if (deltaQty === 0) {
+        showToast('Jumlah Foto Polaroid belum berubah');
+        return;
+      }
+
+      const paymentMethod = deltaQty < 0 ? 'adjustment' : otsPolaroidState.paymentMethod;
+      const btn = document.getElementById('btnSubmitOtsPolaroid');
+      const prevBtnText = btn ? btn.textContent : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Menyimpan...';
+      }
+
+      try {
+        const res = await adminFetch('/api/nobar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'admin_update_polaroid',
+            orderId: otsPolaroidState.orderId,
+            polaroidQty: nextQty,
+            paymentMethod
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Gagal memperbarui Foto Polaroid');
+
+        closeNobarPolaroidModal();
+        showToast('📸 ' + (data.message || 'Foto Polaroid diperbarui!'));
+
+        await loadAdminNobar();
+        if (!isNobarAdmin && typeof loadOrders === 'function') {
+          loadOrders().catch(() => {});
+        }
+        if (document.getElementById('orderModal')?.classList.contains('show')) {
+          viewOrder(otsPolaroidState.orderId);
+        }
+        if (data.order && document.getElementById('qrScanResultCard')?.style.display !== 'none'
+            && lastQrScannedOrder && String(lastQrScannedOrder.id || '').toUpperCase() === String(otsPolaroidState.orderId).toUpperCase()) {
+          renderQrScanResult({
+            valid: true,
+            checkInStatus: data.order.checkedIn ? 'already_checked_in' : 'ready',
+            canCheckIn: !data.order.checkedIn && data.order.status === 'paid',
+            message: data.message || 'Foto Polaroid OTS berhasil diperbarui!',
+            order: data.order
+          }, lastQrScannedRawCode || data.order.id);
+        }
+      } catch (err) {
+        showToast('❌ ' + err.message);
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = prevBtnText;
+        }
+      }
+    }
+
     function renderQrScanResult(data, rawCode) {
       const card = document.getElementById('qrScanResultCard');
       if (!card) return;
       const o = data.order || null;
+      lastQrScannedOrder = o;
+      lastQrScannedRawCode = rawCode || (o ? o.id : '');
       const st = data.checkInStatus || '';
 
       let bg = 'rgba(239,68,68,0.12)';
@@ -6929,12 +7486,17 @@
                 ${o.merchClaimed ? 'Reset Status Merch' : '🎁 Tandai Merch Diambil'}
               </button>
             ` : ''}
+            ${String(o.status || '').toLowerCase() !== 'cancelled' ? `
+              <button type="button" class="btn-secondary" data-oid="${encodedOid}" onclick="openNobarPolaroidModal(this.dataset.oid)" style="flex:1; min-width:155px; border-color:rgba(56,189,248,0.55); color:#7dd3fc; padding:0.65rem; font-weight:700;">
+                📸 ${(parseInt(o.polaroidQty, 10) || 0) > 0 ? `Polaroid (${parseInt(o.polaroidQty, 10)}) • Edit/Tambah` : '+ Tambah Polaroid OTS'}
+              </button>
+            ` : ''}
             ${st === 'unverified_payment' ? `
               <button type="button" class="btn-primary" data-oid="${encodedOid}" onclick="closeNobarQrScanner(); viewOrder(this.dataset.oid);" style="flex:1; padding:0.65rem;">
                 👁 Buka Detail &amp; Verifikasi Bayar
               </button>
             ` : ''}
-            <button type="button" class="btn-ghost" onclick="lastQrScannedCode=''; document.getElementById('qrScanResultCard').style.display='none'; document.getElementById('qrManualCodeInput').value='';" style="padding:0.65rem 1rem;">
+            <button type="button" class="btn-ghost" onclick="lastQrScannedCode=''; lastQrScannedOrder=null; lastQrScannedRawCode=''; document.getElementById('qrScanResultCard').style.display='none'; document.getElementById('qrManualCodeInput').value='';" style="padding:0.65rem 1rem;">
               🔄 Scan Berikutnya
             </button>
           </div>
