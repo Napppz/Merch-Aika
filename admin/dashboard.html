@@ -6378,8 +6378,8 @@
         ${nbTicket.includesMerch ? `
           <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;margin-top:0.35rem;">
             <div>
-              <strong>Paket Merch Bundel:</strong> <span style="color:var(--gold);">${(() => { const q = Math.max(1, parseInt(nbTicket.qty, 10) || 1); return q > 1 ? `${q * 2} Photocard Eksklusif (${q} tiket × 2 — Ambil di Lokasi)` : escapeHtml(nbTicket.merchBundle || '2 Photocard Eksklusif'); })()}</span>
-              ${nbTicket.merchClaimed ? '<span style="color:#4ade80;font-weight:700;"> (Sudah Diambil ✓)</span>' : (/lokasi/i.test(String(nbTicket.merchBundle || '')) ? '' : '<span style="color:#fde68a;"> (Diambil di lokasi bioskop)</span>')}
+              <strong>Paket Merch Bundel:</strong> <span style="color:var(--gold);">${(() => { const q = Math.max(1, parseInt(nbTicket.qty, 10) || 1); return q > 1 ? `${q * 2} Photocard Eksklusif Aika Sesilia (${q} tiket × 2 — Ambil di Lokasi)` : '2 Photocard Eksklusif Aika Sesilia (Ambil di Lokasi)'; })()}</span>
+              ${nbTicket.merchClaimed ? '<span style="color:#4ade80;font-weight:700;"> (Sudah Diambil ✓)</span>' : ''}
             </div>
             ${['paid', 'completed'].includes(String(order.status || '').toLowerCase()) ? `
               <button type="button" class="btn-secondary" onclick="toggleNobarMerchClaimed('${safeOrderId}', ${!nbTicket.merchClaimed})" style="padding:0.25rem 0.7rem;font-size:0.74rem;border-color:${nbTicket.merchClaimed ? 'rgba(148,163,184,0.4)' : 'rgba(234,179,8,0.5)'};color:${nbTicket.merchClaimed ? 'var(--text-muted)' : '#fde047'};">
