@@ -54,9 +54,14 @@ const DEFAULT_NOBAR_CONFIG = {
   polaroidEnabled: true,
   pricePolaroid: 60000,
   maxPolaroidPerOrder: 10,
+  publicMaxDisplayRemain: 0,
   vipPerk: 'Duduk eksklusif tepat di samping Kak Aika (Kuota 2 Orang) + 2 Photocard Eksklusif',
   regularPerk: 'Postcard Freebies (@wutheringwave.id)',
-  merchBundleDesc: '2 Photocard Eksklusif Aika Sesilia (Ambil di Lokasi)'
+  merchBundleDesc: '2 Photocard Eksklusif Aika Sesilia (Ambil di Lokasi)',
+  collabFreebieLabel: 'Postcard Freebies spesial Your Name × WuWa (*dari @wutheringwave.id)',
+  collabPosterLabel: 'Poster Eksklusif A4 spesial Your Name × WuWa (*dari @wutheringwave.id)',
+  sponsorVoucherLabel: 'Voucher Diskon VibeMax',
+  footerCredit: '© 2026 Aika Sesilia × wutheringwave.id Project'
 };
 
 const TIER_DEFINITIONS = {
@@ -146,9 +151,16 @@ function sanitizeNobarConfig(raw = {}) {
     polaroidEnabled: src.polaroidEnabled !== undefined ? Boolean(src.polaroidEnabled) : DEFAULT_NOBAR_CONFIG.polaroidEnabled,
     pricePolaroid: Math.max(1000, parseInt(src.pricePolaroid, 10) || DEFAULT_NOBAR_CONFIG.pricePolaroid),
     maxPolaroidPerOrder: Math.max(1, Math.min(50, parseInt(src.maxPolaroidPerOrder, 10) || DEFAULT_NOBAR_CONFIG.maxPolaroidPerOrder)),
+    publicMaxDisplayRemain: src.publicMaxDisplayRemain !== undefined && src.publicMaxDisplayRemain !== ''
+      ? Math.max(0, Math.min(100, parseInt(src.publicMaxDisplayRemain, 10) || 0))
+      : DEFAULT_NOBAR_CONFIG.publicMaxDisplayRemain,
     vipPerk: String(src.vipPerk || DEFAULT_NOBAR_CONFIG.vipPerk).trim().slice(0, 300),
     regularPerk: String(src.regularPerk || DEFAULT_NOBAR_CONFIG.regularPerk).trim().slice(0, 300),
-    merchBundleDesc: String(src.merchBundleDesc || DEFAULT_NOBAR_CONFIG.merchBundleDesc).trim().slice(0, 300)
+    merchBundleDesc: String(src.merchBundleDesc || DEFAULT_NOBAR_CONFIG.merchBundleDesc).trim().slice(0, 300),
+    collabFreebieLabel: src.collabFreebieLabel !== undefined ? String(src.collabFreebieLabel).trim().slice(0, 200) : DEFAULT_NOBAR_CONFIG.collabFreebieLabel,
+    collabPosterLabel: src.collabPosterLabel !== undefined ? String(src.collabPosterLabel).trim().slice(0, 200) : DEFAULT_NOBAR_CONFIG.collabPosterLabel,
+    sponsorVoucherLabel: src.sponsorVoucherLabel !== undefined ? String(src.sponsorVoucherLabel).trim().slice(0, 200) : DEFAULT_NOBAR_CONFIG.sponsorVoucherLabel,
+    footerCredit: src.footerCredit !== undefined ? String(src.footerCredit).trim().slice(0, 200) : DEFAULT_NOBAR_CONFIG.footerCredit
   };
 }
 

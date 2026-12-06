@@ -1,0 +1,25 @@
+{
+  "name": "Nobar Scanner — Aika Admin",
+  "short_name": "Nobar Scanner",
+  "description": "Aplikasi check-in QR E-Tiket dan operasional event Nobar Bioskop Aika Sesilia.",
+  "start_url": "/admin/dashboard.html?scan=1",
+  "scope": "/admin/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#02081f",
+  "theme_color": "#071a3e",
+  "icons": [
+    {
+      "src": "/favicon.png?v=hiu1",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/images/logo-hiu.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
