@@ -636,6 +636,7 @@
 
   <script src="js/cart.js"></script>
   <script src="js/main.js"></script>
+  <script src="js/shipping-regions.js?v=2"></script>
   <script>
     function escapeHtml(str) {
       if (str === null || str === undefined) return '';
@@ -806,47 +807,16 @@
       return `<div id="availableVoucherSummaryBox">${itemsHtml}</div>`;
     }
 
-    // Simulasi Database Kota & Ongkir Standar JNE Reguler dari Jakarta Timur
-    // Ini menjadi bantalan (fallback) yang solid jika koneksi ke API BinderByte terputus/lambat.
-    const PROVINCE_TO_CITY = {
-      "DKI Jakarta": [
-        { name: "Jakarta Pusat", cost: 10000 },
-        { name: "Jakarta Utara", cost: 10000 },
-        { name: "Jakarta Barat", cost: 10000 },
-        { name: "Jakarta Selatan", cost: 10000 },
-        { name: "Jakarta Timur", cost: 10000 }
-      ],
-      "Banten": [
-        { name: "Kota Tangerang", cost: 11000 },
-        { name: "Kota Tangerang Selatan", cost: 11000 },
-        { name: "Kab. Tangerang", cost: 12000 },
-        { name: "Kota Serang", cost: 13000 }
-      ],
-      "Jawa Barat": [
-        { name: "Kota Bekasi", cost: 11000 },
-        { name: "Kota Depok", cost: 11000 },
-        { name: "Kota Bogor", cost: 12000 },
-        { name: "Kota Bandung", cost: 15000 },
-        { name: "Kab. Bandung", cost: 16000 },
-        { name: "Kota Cirebon", cost: 16000 }
-      ],
-      "Jawa Tengah": [
-        { name: "Kota Semarang", cost: 20000 },
-        { name: "Kota Surakarta (Solo)", cost: 20000 },
-        { name: "Kab. Banyumas", cost: 22000 }
-      ],
-      "Jawa Timur": [
-        { name: "Kota Surabaya", cost: 22000 },
-        { name: "Kota Malang", cost: 24000 },
-        { name: "Kab. Sidoarjo", cost: 24000 }
-      ],
-      "Luar Jawa": [
-        { name: "Kota Medan", cost: 38000 },
-        { name: "Kota Denpasar", cost: 35000 },
-        { name: "Kota Makassar", cost: 42000 },
-        { name: "Kota Balikpapan", cost: 45000 }
-      ]
-    };
+    // Database Kota & Tarif JNE Reguler se-Indonesia (sinkron dengan api/_lib/shipping-rates.js)
+    const PROVINCE_TO_CITY = window.AIKA_SHIPPING_REGIONS || {};
+
+    function populateCheckoutProvinces() {
+      const provEl = document.getElementById('provinsi');
+      if (provEl && typeof window.populateAikaProvinceSelect === 'function') {
+        window.populateAikaProvinceSelect(provEl);
+      }
+    }
+    document.addEventListener('DOMContentLoaded', populateCheckoutProvinces);
 
     // Shipping methods
     const SHIPPING_METHODS = {
@@ -1198,12 +1168,7 @@
               <label>Provinsi *</label>
               <select id="provinsi" onchange="loadCities()" required>
                 <option value="">-- Pilih Provinsi --</option>
-                <option value="DKI Jakarta">DKI Jakarta</option>
-                <option value="Jawa Barat">Jawa Barat</option>
-                <option value="Jawa Tengah">Jawa Tengah</option>
-                <option value="Jawa Timur">Jawa Timur</option>
-                <option value="Banten">Banten</option>
-                <option value="Luar Jawa">Luar Pulau Jawa (Lainnya)</option>
+                ${Object.keys(PROVINCE_TO_CITY).map(prov => `<option value="${escapeHtml(prov)}">${escapeHtml(prov)}</option>`).join('')}
               </select>
             </div>
             <div class="form-group">
@@ -1213,6 +1178,9 @@
               </select>
             </div>
           </div>
+          <p style="margin:-0.35rem 0 0.85rem;font-size:0.76rem;color:var(--text-muted);line-height:1.45;">
+            Pengiriman dari Jakarta Timur • Tarif standar JNE Reguler 1 kg (batas minimal berat ekspedisi 1 kg).
+          </p>
         </div>
 
         <div class="form-row">
@@ -1945,21 +1913,35 @@
       }
 
       let ongkirMatched = false;
-      if (currentShippingMethod === 'jne' && provEl && kotaEl && addr.province && PROVINCE_TO_CITY[addr.province]) {
-        provEl.value = addr.province;
-        loadCities();
-
-        if (addr.city) {
-          const targetCity = addr.city.trim().toLowerCase();
-          for (let i = 0; i < kotaEl.options.length; i++) {
-            if (kotaEl.options[i].text.trim().toLowerCase() === targetCity) {
-              kotaEl.selectedIndex = i;
-              ongkirMatched = true;
+      if (currentShippingMethod === 'jne' && provEl && kotaEl) {
+        if (provEl.options.length <= 1) {
+          populateCheckoutProvinces();
+        }
+        let targetProvince = String(addr.province || '').trim();
+        const targetCity = String(addr.city || '').trim().toLowerCase();
+        if ((!targetProvince || !PROVINCE_TO_CITY[targetProvince]) && targetCity) {
+          for (const [provName, cityList] of Object.entries(PROVINCE_TO_CITY)) {
+            if (Array.isArray(cityList) && cityList.some(c => String(c.name || '').trim().toLowerCase() === targetCity)) {
+              targetProvince = provName;
               break;
             }
           }
         }
-        calculateRealOngkir();
+        if (targetProvince && PROVINCE_TO_CITY[targetProvince]) {
+          provEl.value = targetProvince;
+          loadCities();
+
+          if (targetCity) {
+            for (let i = 0; i < kotaEl.options.length; i++) {
+              if (kotaEl.options[i].text.trim().toLowerCase() === targetCity) {
+                kotaEl.selectedIndex = i;
+                ongkirMatched = true;
+                break;
+              }
+            }
+          }
+          calculateRealOngkir();
+        }
       }
 
       if (!options.silent) {

@@ -1011,8 +1011,10 @@ async function uploadAdminNobarProofForOrder(orderId, event) {
 }
 
 function normalizeAdminWaNumber(raw) {
-  const digits = String(raw || '').replace(/[^0-9]/g, '');
+  let digits = String(raw || '').replace(/[^0-9]/g, '');
   if (!digits) return '';
+  if (digits.startsWith('62628')) digits = digits.slice(2);
+  if (digits.startsWith('6208')) digits = '62' + digits.slice(3);
   if (digits.startsWith('0')) return '62' + digits.slice(1);
   if (digits.startsWith('8')) return '62' + digits;
   return digits;
@@ -1593,26 +1595,199 @@ function downloadAdminEticketCardPng() {
 
 // ── ORDERS ──
 let currentOrderFilter = 'all';
+let adminMerchOrdersCache = [];
+let currentAdminDetailOrder = null;
+
+const ADMIN_WA_ICON_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.49 0 .14 5.35.14 11.92c0 2.1.55 4.15 1.59 5.96L0 24l6.29-1.65a11.86 11.86 0 0 0 5.77 1.47h.01c6.57 0 11.92-5.35 11.92-11.92 0-3.18-1.24-6.18-3.47-8.42ZM12.07 21.8h-.01a9.86 9.86 0 0 1-5.03-1.38l-.36-.21-3.73.98 1-3.64-.24-.37a9.87 9.87 0 0 1-1.52-5.26c0-5.46 4.44-9.9 9.9-9.9 2.64 0 5.13 1.03 7 2.9a9.83 9.83 0 0 1 2.9 7.01c0 5.46-4.44 9.87-9.91 9.87Zm5.43-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.06 2.88 1.21 3.08.15.2 2.09 3.2 5.07 4.48.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.08 1.76-.72 2.01-1.41.25-.69.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35Z"/></svg>';
+
+function parseAdminOrderShipping(order) {
+  if (!order || !order.shipping) return {};
+  if (typeof order.shipping === 'object') return order.shipping;
+  try { return JSON.parse(order.shipping) || {}; } catch (e) { return {}; }
+}
+
+function buildAdminMerchOrderWaInfo(order) {
+  const shipObj = parseAdminOrderShipping(order);
+  const buyerName = String(order?.customerName || 'Kak').trim() || 'Kak';
+  const orderId = String(order?.id || '-').trim();
+  const st = String(order?.status || '').toLowerCase();
+  const totalVal = Number(order?.total) || 0;
+  const isDp = Boolean(shipObj.paymentScheme === 'dp50' || shipObj.isDp);
+  const dpAmount = Number(shipObj.dpAmount) || Math.ceil(totalVal * 0.5);
+  const remainingAmount = Number(shipObj.remainingAmount) || Math.max(0, totalVal - dpAmount);
+  const pelunasanSt = String(shipObj.pelunasanStatus || 'unpaid').toLowerCase();
+  const isCod = String(shipObj.method || '').toLowerCase() === 'cod_event';
+  const shippingName = String(shipObj.name || (isCod ? 'COD di Event' : 'JNE Reguler')).trim();
+  const resi = String(shipObj.resi || '').trim();
+  const items = Array.isArray(order?.items) ? order.items : [];
+  const itemSummary = items.length > 0
+    ? items.map(i => `${i.name}${i.size ? ` (${i.size})` : ''} ×${parseInt(i.qty, 10) || 1}`).join(', ')
+    : 'Merch Aika Sesilia';
+
+  if (st === 'pending' || st === 'payment_pending' || st === 'pending_payment') {
+    if (shipObj.reuploadRequested) {
+      const noteText = shipObj.reuploadNote ? ` (Catatan: ${shipObj.reuploadNote})` : '';
+      return {
+        hint: 'Minta upload ulang bukti',
+        message: [
+          `Halo Kak ${buyerName}, kami dari Admin Merch Aika Sesilia.`,
+          `Untuk pesanan #${orderId} (${itemSummary}), bukti pembayaran yang sebelumnya diunggah belum dapat diverifikasi${noteText}.`,
+          `Silakan unggah ulang bukti transfer ${isDp ? `DP 50% sebesar *${formatPrice(dpAmount)}*` : `sebesar *${formatPrice(totalVal)}*`} melalui menu Profil > Riwayat Pesanan ya Kak. Jika ada kendala, silakan balas pesan ini. Terima kasih!`
+        ].join('\n\n')
+      };
+    }
+    return {
+      hint: isDp ? 'Ingatkan pembayaran DP 50%' : 'Ingatkan pembayaran',
+      message: [
+        `Halo Kak ${buyerName}, kami dari Admin Merch Aika Sesilia.`,
+        `Pesanan merch Anda (#${orderId} — ${itemSummary}) saat ini masih *menunggu pembayaran / konfirmasi bukti transfer* ${isDp ? `(DP 50%: *${formatPrice(dpAmount)}* dari total ${formatPrice(totalVal)})` : `(Total: *${formatPrice(totalVal)}*)`}.`,
+        `Jika sudah melakukan transfer atau membutuhkan bantuan, silakan balas pesan ini ya Kak. Terima kasih!`
+      ].join('\n\n')
+    };
+  }
+
+  if (isDp && (st === 'paid' || st === 'processing') && pelunasanSt !== 'verified') {
+    if (pelunasanSt === 'rejected') {
+      const rejectNote = shipObj.pelunasanRejectNote || shipObj.pelunasanNote || '';
+      return {
+        hint: 'Minta upload ulang pelunasan',
+        message: [
+          `Halo Kak ${buyerName}, kami dari Admin Merch Aika Sesilia.`,
+          `Bukti pelunasan sisa 50% (*${formatPrice(remainingAmount)}*) untuk pesanan #${orderId} (${itemSummary}) belum dapat diverifikasi${rejectNote ? ` (Catatan: ${rejectNote})` : ''}.`,
+          `Mohon unggah ulang bukti transfer pelunasan melalui menu Profil > Riwayat Pesanan agar pesanan dapat segera kami proses. Terima kasih!`
+        ].join('\n\n')
+      };
+    }
+    if (pelunasanSt === 'pending_verification') {
+      return {
+        hint: 'Konfirmasi bukti pelunasan masuk',
+        message: [
+          `Halo Kak ${buyerName}, kami dari Admin Merch Aika Sesilia.`,
+          `Bukti pelunasan sisa 50% (*${formatPrice(remainingAmount)}*) untuk pesanan #${orderId} (${itemSummary}) sudah kami terima dan saat ini sedang dalam proses pengecekan. Kami akan kabari kembali setelah terverifikasi ya Kak. Terima kasih!`
+        ].join('\n\n')
+      };
+    }
+    return {
+      hint: 'Tagih pelunasan DP 50%',
+      message: [
+        `Halo Kak ${buyerName}, kami dari Admin Merch Aika Sesilia.`,
+        `Pembayaran DP 50% untuk pesanan #${orderId} (${itemSummary}) sudah terverifikasi. Saat ini masih terdapat *sisa tagihan pelunasan sebesar ${formatPrice(remainingAmount)}*.`,
+        isCod
+          ? `Pelunasan dapat dilakukan melalui menu Profil > Riwayat Pesanan atau langsung saat pengambilan COD di Event ya Kak.`
+          : `Silakan lakukan pelunasan melalui menu Profil > Riwayat Pesanan agar pesanan Anda dapat segera kami kirimkan via ekspedisi ya Kak.`,
+        `Jika ada pertanyaan, silakan balas pesan ini. Terima kasih!`
+      ].join('\n\n')
+    };
+  }
+
+  if (st === 'shipped') {
+    return {
+      hint: resi ? 'Kirim info resi pengiriman' : 'Info pesanan sedang dikirim',
+      message: [
+        `Halo Kak ${buyerName}, kami dari Admin Merch Aika Sesilia.`,
+        `Pesanan merch Anda (#${orderId} — ${itemSummary}) sudah *dikirim* melalui *${shippingName}*.`,
+        resi
+          ? `Nomor Resi: *${resi}*`
+          : `Nomor resi pengiriman akan segera kami perbarui di halaman Profil > Riwayat Pesanan.`,
+        `Mohon ditunggu kedatangan paketnya dan kabari kami jika sudah diterima dengan baik ya Kak. Terima kasih!`
+      ].join('\n\n')
+    };
+  }
+
+  if (st === 'paid' || st === 'processing') {
+    return {
+      hint: isCod ? 'Info persiapan pengambilan COD' : 'Info pesanan sedang dikemas',
+      message: [
+        `Halo Kak ${buyerName}, kami dari Admin Merch Aika Sesilia.`,
+        `Pembayaran pesanan #${orderId} (${itemSummary}) sudah *terverifikasi lunas* dan saat ini sedang dalam tahap *pengemasan / persiapan*${isCod ? ' untuk pengambilan COD di Event' : ` (${shippingName})`}.`,
+        isCod
+          ? `Kami akan menginfokan jadwal & titik pengambilan saat mendekati hari event ya Kak. Terima kasih sudah memesan!`
+          : `Kami akan segera menginformasikan nomor resi begitu paket diserahkan ke ekspedisi ya Kak. Terima kasih sudah memesan!`
+      ].join('\n\n')
+    };
+  }
+
+  if (st === 'completed') {
+    return {
+      hint: 'Konfirmasi pesanan selesai',
+      message: [
+        `Halo Kak ${buyerName}, terima kasih sudah berbelanja di Merch Aika Sesilia!`,
+        `Pesanan #${orderId} (${itemSummary}) tercatat sudah *selesai*. Semoga merch-nya suka ya Kak! Jika ada kendala atau pertanyaan seputar pesanan, silakan balas pesan ini.`
+      ].join('\n\n')
+    };
+  }
+
+  if (st === 'cancelled') {
+    return {
+      hint: 'Info pesanan dibatalkan',
+      message: `Halo Kak ${buyerName}, kami dari Admin Merch Aika Sesilia menghubungi terkait pesanan #${orderId} yang berstatus *dibatalkan*. Jika Kakak masih berminat memesan kembali atau ada pertanyaan, silakan balas pesan ini ya Kak.`
+    };
+  }
+
+  return {
+    hint: 'Chat WhatsApp pembeli',
+    message: `Halo Kak ${buyerName}, kami dari Admin Merch Aika Sesilia menghubungi terkait pesanan #${orderId}.`
+  };
+}
+
+function openAdminMerchOrderWhatsapp(orderId, useModalDraft = false) {
+  const cleanId = String(orderId || '').trim().toUpperCase();
+  let order = null;
+  if (currentAdminDetailOrder && String(currentAdminDetailOrder.id || '').toUpperCase() === cleanId) {
+    order = currentAdminDetailOrder;
+  } else if (Array.isArray(adminMerchOrdersCache)) {
+    order = adminMerchOrdersCache.find(item => String(item.id || '').toUpperCase() === cleanId) || null;
+  }
+  if (!order) {
+    showToast('Data pesanan tidak ditemukan.');
+    return;
+  }
+  const wa62 = normalizeAdminWaNumber(order.phone);
+  if (!wa62) {
+    showToast('Nomor WhatsApp pembeli tidak valid / belum diisi.');
+    return;
+  }
+  let targetOrder = order;
+  if (useModalDraft) {
+    const statusEl = document.getElementById('updateStatus');
+    const resiEl = document.getElementById('updateResi');
+    const draftStatus = statusEl ? String(statusEl.value || '').trim() : '';
+    const draftResi = resiEl ? String(resiEl.value || '').trim() : '';
+    const baseShip = parseAdminOrderShipping(order);
+    targetOrder = {
+      ...order,
+      status: draftStatus || order.status,
+      shipping: { ...baseShip, resi: draftResi || baseShip.resi || '' }
+    };
+  }
+  const { message } = buildAdminMerchOrderWaInfo(targetOrder);
+  window.open(`https://wa.me/${wa62}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
+}
 
 async function renderOrders(filter = 'all') {
   if (isNobarAdmin) return;
   currentOrderFilter = filter;
   let orders = (await Orders.getAll()).filter(o => !isNobarOrderRecord(o));
   if (filter !== 'all') orders = orders.filter(o => o.status === filter);
-  orders = [...orders].reverse();
+  orders = [...orders].sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
+  adminMerchOrdersCache = orders;
 
   document.getElementById('orderCountLabel').textContent = `${orders.length} pesanan`;
 
   const el = document.getElementById('orderTableBody');
   el.innerHTML = orders.map(o => {
-    let shipObj = {};
-    try { shipObj = typeof o.shipping === 'string' ? JSON.parse(o.shipping) : (o.shipping || {}); } catch (e) { }
+    const shipObj = parseAdminOrderShipping(o);
     const isNobarOrder = Boolean(shipObj.isNobar);
     const nbTicket = shipObj.nobarTicket || null;
     const isDp = !isNobarOrder && (shipObj.paymentScheme === 'dp50' || shipObj.isDp);
     const dpAmount = Number(shipObj.dpAmount) || Math.ceil((Number(o.total) || 0) * 0.5);
     const remainingAmount = Number(shipObj.remainingAmount) || Math.max(0, (Number(o.total) || 0) - dpAmount);
     const safeOid = escapeHtml(o.id);
+    const waPhone62 = normalizeAdminWaNumber(o.phone);
+    const waHintText = waPhone62 ? buildAdminMerchOrderWaInfo(o).hint : '';
+    const phoneBtnHtml = waPhone62
+      ? `<div><button type="button" class="nobar-phone-wa-btn" data-oid="${safeOid}" onclick="openAdminMerchOrderWhatsapp(this.dataset.oid)" title="Klik untuk chat WhatsApp (${escapeHtml(waHintText)})">${ADMIN_WA_ICON_SVG}<span>${escapeHtml(o.phone)}</span></button></div>`
+      : '';
 
     return `
 <tr>
@@ -1620,6 +1795,7 @@ async function renderOrders(filter = 'all') {
   <td class="td-name">
     ${escapeHtml(o.customerName)}<br>
     <span style="font-size:0.75rem;color:var(--text-muted)">${escapeHtml(o.email)}</span>
+    ${phoneBtnHtml}
     ${(o.notes || o.note) ? `<div style="margin-top:3px;font-size:0.73rem;color:var(--gold);display:inline-flex;align-items:center;gap:3px;" title="${escapeHtml(o.notes || o.note)}">📝 <em>Ada catatan</em></div>` : ''}
   </td>
   <td style="font-size:0.8rem">${(o.items || []).map(i => `${escapeHtml(i.name)}${i.size ? ` (Size ${escapeHtml(i.size)})` : ''} ×${parseInt(i.qty, 10) || 1}`).join('<br>')}</td>
@@ -1709,10 +1885,10 @@ async function viewOrder(id) {
       return;
     }
     if (!order) return;
+    currentAdminDetailOrder = order;
     const content = document.getElementById('orderDetailContent');
 
-    let shipObj = {};
-    try { shipObj = typeof order.shipping === 'string' ? JSON.parse(order.shipping) : (order.shipping || {}); } catch (e) { }
+    const shipObj = parseAdminOrderShipping(order);
     const isNobarOrder = Boolean(shipObj.isNobar);
     const nbTicket = shipObj.nobarTicket || null;
     const isDp = !isNobarOrder && (shipObj.paymentScheme === 'dp50' || shipObj.isDp);
@@ -1720,6 +1896,8 @@ async function viewOrder(id) {
     const remainingAmount = Number(shipObj.remainingAmount) || Math.max(0, (Number(order.total) || 0) - dpAmount);
     const buyerNote = (order.notes || order.note || (shipObj && (shipObj.notes || shipObj.note)) || '').trim();
     const buyerPhone = (order.phone || '').trim();
+    const buyerWa62 = normalizeAdminWaNumber(buyerPhone);
+    const modalWaHint = (!isNobarOrder && buyerWa62) ? buildAdminMerchOrderWaInfo(order).hint : '';
 
     const safeOrderId = escapeHtml(order.id);
     const safeProofUrl = sanitizeImageUrl(order.payment_proof);
@@ -1906,7 +2084,15 @@ ${nobarDetailSectionHTML}
   <div class="form-group"><label>Status</label><input readonly value="${escapeHtml(order.status)}" style="background:rgba(3,9,31,0.6)"></div>
   <div class="form-group"><label>Customer</label><input readonly value="${escapeHtml(order.customerName)}" style="background:rgba(3,9,31,0.6)"></div>
   <div class="form-group"><label>Email</label><input readonly value="${escapeHtml(order.email)}" style="background:rgba(3,9,31,0.6)"></div>
-  <div class="form-group"><label>No. HP / WhatsApp</label><input readonly value="${escapeHtml(buyerPhone || '-')}" style="background:rgba(3,9,31,0.6)"></div>
+  <div class="form-group">
+    <label>No. HP / WhatsApp</label>
+    ${!isNobarOrder && buyerWa62 ? `
+      <div class="order-modal-phone-row">
+        <input readonly value="${escapeHtml(buyerPhone)}" style="background:rgba(3,9,31,0.6)">
+        <button type="button" class="order-modal-wa-btn" data-oid="${safeOrderId}" onclick="openAdminMerchOrderWhatsapp(this.dataset.oid, true)" title="Klik untuk chat WhatsApp (${escapeHtml(modalWaHint)})">${ADMIN_WA_ICON_SVG}<span>Chat WA</span></button>
+      </div>
+    ` : `<input readonly value="${escapeHtml(buyerPhone || '-')}" style="background:rgba(3,9,31,0.6)">`}
+  </div>
   <div class="form-group"><label>Skema Pembayaran</label><input readonly value="${isDp ? 'DP 50% (Uang Muka)' : 'Bayar Penuh (100%)'}" style="background:rgba(3,9,31,0.6); color:${isDp ? '#fde047' : 'var(--aqua)'}; font-weight:bold;"></div>
   ${isDp ? `
     <div class="form-group"><label>Nominal DP 50% (Transfer)</label><input readonly value="${formatPrice(dpAmount)}" style="background:rgba(3,9,31,0.6); color:#4ade80; font-weight:bold;"></div>

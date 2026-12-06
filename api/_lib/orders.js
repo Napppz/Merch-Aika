@@ -169,10 +169,43 @@ const ORDER_LIST_COLUMNS = `
   updated_at
 `;
 
+const ORDER_LIST_COLUMNS_ALIASED = `
+  o.id,
+  o."customerName",
+  o.email,
+  COALESCE(NULLIF(TRIM(o.phone), ''), NULLIF(TRIM(up.phone), '')) AS phone,
+  o.address,
+  o.notes,
+  o.status,
+  o.total,
+  o.items,
+  o.shipping,
+  (o.payment_proof IS NOT NULL AND o.payment_proof <> '') AS has_payment_proof,
+  (o.pelunasan_proof IS NOT NULL AND o.pelunasan_proof <> '') AS has_pelunasan_proof,
+  o.date,
+  o.updated_at
+`;
+
 const ORDER_DETAIL_COLUMNS = `
   ${ORDER_LIST_COLUMNS},
   payment_proof,
   pelunasan_proof
+`;
+
+const ORDER_DETAIL_COLUMNS_ALIASED = `
+  ${ORDER_LIST_COLUMNS_ALIASED},
+  o.payment_proof,
+  o.pelunasan_proof
+`;
+
+const ORDER_USER_PHONE_LATERAL_JOIN = `
+  LEFT JOIN LATERAL (
+    SELECT u.phone
+    FROM users u
+    WHERE LOWER(u.email) = LOWER(o.email)
+      AND NULLIF(TRIM(u.phone), '') IS NOT NULL
+    LIMIT 1
+  ) up ON TRUE
 `;
 
 const VALID_ORDER_STATUSES = new Set([
@@ -430,10 +463,10 @@ module.exports = async (req, res) => {
 
       const { id } = req.query;
       const sql = id
-        ? `SELECT ${ORDER_DETAIL_COLUMNS} FROM orders WHERE id = $1`
+        ? `SELECT ${ORDER_DETAIL_COLUMNS_ALIASED} FROM orders o ${ORDER_USER_PHONE_LATERAL_JOIN} WHERE o.id = $1`
         : isNobarAdmin
-          ? `SELECT ${ORDER_LIST_COLUMNS} FROM orders WHERE shipping::text LIKE '%"isNobar"%' ORDER BY date DESC`
-          : `SELECT ${ORDER_LIST_COLUMNS} FROM orders ORDER BY date DESC`;
+          ? `SELECT ${ORDER_LIST_COLUMNS_ALIASED} FROM orders o ${ORDER_USER_PHONE_LATERAL_JOIN} WHERE o.shipping::text LIKE '%"isNobar"%' ORDER BY o.date DESC`
+          : `SELECT ${ORDER_LIST_COLUMNS_ALIASED} FROM orders o ${ORDER_USER_PHONE_LATERAL_JOIN} ORDER BY o.date DESC`;
       const params = id ? [id] : [];
       const { rows } = await db.query(sql, params);
       if (id) {

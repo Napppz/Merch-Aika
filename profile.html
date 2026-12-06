@@ -1973,12 +1973,6 @@
                 <select id="addrProvince" onchange="populateProfileCities()" required
                   style="width:100%; border-radius:8px; background:rgba(3,9,31,0.8); border:1px solid var(--card-border); color:var(--white); padding:0.75rem; font-family:var(--font-body);">
                   <option value="">-- Pilih Provinsi --</option>
-                  <option value="DKI Jakarta">DKI Jakarta</option>
-                  <option value="Banten">Banten</option>
-                  <option value="Jawa Barat">Jawa Barat</option>
-                  <option value="Jawa Tengah">Jawa Tengah</option>
-                  <option value="Jawa Timur">Jawa Timur</option>
-                  <option value="Luar Jawa">Luar Pulau Jawa (Lainnya)</option>
                 </select>
               </div>
               <div class="form-group" style="margin:0;">
@@ -2192,6 +2186,7 @@
     </div>
   </div>
 
+  <script src="js/shipping-regions.js?v=2"></script>
   <script>
     let currentUser = null;
     let currentReviewOrderId = null;
@@ -3812,14 +3807,12 @@
         el.innerHTML = `<img src="${saved}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" />`;
       });
     }
-    const PROFILE_PROVINCE_CITIES = {
-      "DKI Jakarta": ["Jakarta Pusat", "Jakarta Utara", "Jakarta Barat", "Jakarta Selatan", "Jakarta Timur"],
-      "Banten": ["Kota Tangerang", "Kota Tangerang Selatan", "Kab. Tangerang", "Kota Serang"],
-      "Jawa Barat": ["Kota Bekasi", "Kota Depok", "Kota Bogor", "Kota Bandung", "Kab. Bandung", "Kota Cirebon"],
-      "Jawa Tengah": ["Kota Semarang", "Kota Surakarta (Solo)", "Kab. Banyumas"],
-      "Jawa Timur": ["Kota Surabaya", "Kota Malang", "Kab. Sidoarjo"],
-      "Luar Jawa": ["Kota Medan", "Kota Denpasar", "Kota Makassar", "Kota Balikpapan"]
-    };
+    const PROFILE_PROVINCE_CITIES = Object.fromEntries(
+      Object.entries(window.AIKA_SHIPPING_REGIONS || {}).map(([prov, list]) => [prov, list.map(c => c.name)])
+    );
+    if (typeof window.populateAikaProvinceSelect === 'function') {
+      window.populateAikaProvinceSelect(document.getElementById('addrProvince'));
+    }
 
     let savedAddressesState = [];
 
@@ -3835,7 +3828,8 @@
     function normalizeAddressRecord(addr, idx = 0) {
       const fullAddr = String(addr.full_address || addr.address || '').trim();
       const city = String(addr.city || '').trim();
-      const province = String(addr.province || inferProvinceByCity(city) || '').trim();
+      const rawProv = String(addr.province || '').trim();
+      const province = (rawProv && PROFILE_PROVINCE_CITIES[rawProv] ? rawProv : '') || inferProvinceByCity(city) || rawProv;
       return {
         id: addr.id || null,
         label: String(addr.label || 'Rumah').trim() || 'Rumah',
