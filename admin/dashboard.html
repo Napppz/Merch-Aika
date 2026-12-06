@@ -1408,6 +1408,186 @@
       padding: 0.75rem 1.2rem;
     }
 
+    .nobar-filter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.75rem 0 0.85rem;
+      margin-bottom: 0.85rem;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+      flex-wrap: wrap;
+    }
+
+    .nobar-filter-chips {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      -webkit-overflow-scrolling: touch;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .nobar-filter-chips::-webkit-scrollbar {
+      display: none;
+    }
+
+    .nobar-filter-sep {
+      width: 1px;
+      height: 18px;
+      background: rgba(148, 163, 184, 0.2);
+      flex-shrink: 0;
+      margin: 0 0.2rem;
+    }
+
+    .nobar-filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.42rem;
+      height: 31px;
+      padding: 0 0.72rem;
+      border-radius: 7px;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      background: rgba(3, 9, 31, 0.42);
+      color: #94a3b8;
+      font-family: var(--font-body);
+      font-size: 0.77rem;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .nobar-filter-chip:hover {
+      border-color: rgba(148, 163, 184, 0.36);
+      color: #e2e8f0;
+      background: rgba(15, 23, 42, 0.7);
+    }
+
+    .nobar-filter-chip.is-active {
+      border-color: rgba(56, 189, 248, 0.48);
+      background: rgba(41, 182, 246, 0.14);
+      color: #e0f2fe;
+      font-weight: 700;
+    }
+
+    .nobar-filter-count {
+      font-family: 'Manrope', var(--font-body), sans-serif;
+      font-size: 0.7rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: #64748b;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(148, 163, 184, 0.1);
+      line-height: 1.3;
+    }
+
+    .nobar-filter-chip.is-active .nobar-filter-count {
+      color: #7dd3fc;
+      background: rgba(56, 189, 248, 0.2);
+    }
+
+    .nobar-source-segment {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px;
+      border-radius: 8px;
+      background: rgba(3, 9, 31, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      flex-shrink: 0;
+    }
+
+    .nobar-source-btn {
+      height: 27px;
+      padding: 0 0.7rem;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: #94a3b8;
+      font-family: var(--font-body);
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .nobar-source-btn:hover {
+      color: #e2e8f0;
+    }
+
+    .nobar-source-btn.is-active {
+      background: rgba(41, 182, 246, 0.18);
+      color: #e0f2fe;
+      font-weight: 700;
+    }
+
+    .nobar-filter-reset-link {
+      background: none;
+      border: none;
+      padding: 0;
+      margin-left: 0.45rem;
+      color: var(--aqua);
+      font-family: var(--font-body);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    @media (max-width: 900px) {
+      .nobar-filter-bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.6rem;
+        padding: 0.7rem 0 0.8rem;
+      }
+
+      .nobar-filter-chips {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.42rem;
+        overflow-x: visible;
+      }
+
+      .nobar-filter-sep {
+        display: none;
+      }
+
+      .nobar-filter-chip {
+        width: 100%;
+        height: 36px;
+        justify-content: space-between;
+        padding: 0 0.62rem;
+        font-size: 0.74rem;
+        gap: 0.35rem;
+      }
+
+      .nobar-filter-chip > span:first-child {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .nobar-source-segment {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        padding: 3px;
+      }
+
+      .nobar-source-btn {
+        height: 32px;
+        font-size: 0.78rem;
+      }
+    }
+
     .nobar-danger-zone {
       margin-top: 1.35rem;
       padding-top: 1rem;
@@ -2123,6 +2303,35 @@
               style="padding:0.55rem 1rem; border-radius:8px; font-size:0.84rem; font-weight:700; white-space:nowrap;">
               📥 Export CSV Peserta
             </button>
+          </div>
+        </div>
+
+        <div class="nobar-filter-bar" id="nobarFilterBar">
+          <div class="nobar-filter-chips" role="tablist" aria-label="Filter daftar peserta">
+            <button type="button" class="nobar-filter-chip is-active" data-qfilter="all" onclick="setNobarQuickFilter('all')">
+              <span>Semua</span><span class="nobar-filter-count" id="nbfCount-all">0</span>
+            </button>
+            <button type="button" class="nobar-filter-chip" data-qfilter="cheki" onclick="setNobarQuickFilter('cheki')" title="Semua peserta penerima Cheki / Polaroid (termasuk Tiket VIP)">
+              <span>Cheki</span><span class="nobar-filter-count" id="nbfCount-cheki">0</span>
+            </button>
+            <button type="button" class="nobar-filter-chip" data-qfilter="cheki_ots" onclick="setNobarQuickFilter('cheki_ots')">
+              <span>Cheki OTS</span><span class="nobar-filter-count" id="nbfCount-cheki_ots">0</span>
+            </button>
+            <span class="nobar-filter-sep" aria-hidden="true"></span>
+            <button type="button" class="nobar-filter-chip" data-qfilter="checked_in" onclick="setNobarQuickFilter('checked_in')" title="Sudah check-in di lokasi">
+              <span>Hadir</span><span class="nobar-filter-count" id="nbfCount-checked_in">0</span>
+            </button>
+            <button type="button" class="nobar-filter-chip" data-qfilter="not_checked_in" onclick="setNobarQuickFilter('not_checked_in')" title="Tiket lunas tapi belum check-in">
+              <span>Belum Hadir</span><span class="nobar-filter-count" id="nbfCount-not_checked_in">0</span>
+            </button>
+            <button type="button" class="nobar-filter-chip" data-qfilter="merch_unclaimed" onclick="setNobarQuickFilter('merch_unclaimed')" title="Paket merch photocard belum diambil">
+              <span>Merch Pending</span><span class="nobar-filter-count" id="nbfCount-merch_unclaimed">0</span>
+            </button>
+          </div>
+          <div class="nobar-source-segment" role="group" aria-label="Filter jalur pendaftaran">
+            <button type="button" class="nobar-source-btn is-active" data-sfilter="all" onclick="setNobarSourceFilter('all')">Semua</button>
+            <button type="button" class="nobar-source-btn" data-sfilter="qris" onclick="setNobarSourceFilter('qris')">QRIS</button>
+            <button type="button" class="nobar-source-btn" data-sfilter="wa" onclick="setNobarSourceFilter('wa')">WA</button>
           </div>
         </div>
 
@@ -2919,12 +3128,23 @@
       <!-- AUTO CHECK-IN & CAMERA CONTROLS -->
       <div
         style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.6rem; background:rgba(3,9,31,0.65); border:1px solid var(--card-border); border-radius:10px; padding:0.7rem 0.9rem; margin-bottom:0.9rem;">
-        <label
-          style="display:inline-flex; align-items:center; gap:0.5rem; font-size:0.82rem; font-weight:700; color:var(--white); cursor:pointer;">
-          <input type="checkbox" id="qrAutoCheckInToggle" style="width:16px; height:16px; accent-color:#22c55e;" />
-          <span>⚡ Auto Check-in otomatis saat QR valid</span>
-        </label>
+        <div style="display:flex; flex-direction:column; gap:0.4rem;">
+          <label
+            style="display:inline-flex; align-items:center; gap:0.5rem; font-size:0.82rem; font-weight:700; color:var(--white); cursor:pointer;">
+            <input type="checkbox" id="qrAutoCheckInToggle" onchange="onToggleQrAutoCheckIn()" style="width:16px; height:16px; accent-color:#22c55e;" />
+            <span>⚡ Auto Check-in otomatis saat QR valid</span>
+          </label>
+          <label id="qrAutoMarkMerchWrap"
+            style="display:none; align-items:center; gap:0.45rem; font-size:0.75rem; font-weight:700; color:#fde047; cursor:pointer; padding-left:1.45rem;">
+            <input type="checkbox" id="qrAutoMarkMerchToggle" style="width:14px; height:14px; accent-color:#f59e0b;" />
+            <span>🎁 Sekaligus tandai merch diambil (nonaktifkan jika ada yg ambil saat pulang)</span>
+          </label>
+        </div>
         <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+          <button type="button" id="qrTorchToggleBtn" class="btn-secondary" onclick="toggleNobarScannerTorch()"
+            style="display:none; padding:0.35rem 0.75rem; font-size:0.76rem; border-radius:8px; border-color:rgba(250,204,21,0.45); color:#fde047;">
+            🔦 Flash
+          </button>
           <button type="button" class="btn-secondary" onclick="switchNobarScannerCamera()"
             style="padding:0.35rem 0.75rem; font-size:0.76rem; border-radius:8px;">
             🔄 Ganti Kamera
@@ -2939,20 +3159,20 @@
       </div>
 
       <!-- CAMERA VIEWPORT -->
-      <div id="qrCameraBox"
+      <div id="qrCameraBox" onclick="if (qrScanPaused) resumeNobarQrScanning();"
         style="position:relative; width:100%; background:#020617; border:2px solid rgba(41,182,246,0.45); border-radius:14px; overflow:hidden; margin-bottom:0.9rem; min-height:240px; display:flex; align-items:center; justify-content:center;">
-        <video id="qrScannerVideo" playsinline muted
+        <video id="qrScannerVideo" playsinline autoplay muted
           style="width:100%; max-height:320px; object-fit:cover; display:block;"></video>
         <canvas id="qrScannerCanvas" style="display:none;"></canvas>
         <!-- Viewfinder Guide Box -->
         <div
           style="position:absolute; inset:0; pointer-events:none; display:flex; align-items:center; justify-content:center;">
-          <div
-            style="width:190px; height:190px; border:2.5px dashed rgba(41,182,246,0.85); border-radius:16px; box-shadow:0 0 0 9999px rgba(2,6,23,0.42);">
+          <div id="qrViewfinderBox"
+            style="width:190px; height:190px; border:2.5px dashed rgba(41,182,246,0.85); border-radius:16px; box-shadow:0 0 0 9999px rgba(2,6,23,0.42); transition:border-color 0.2s ease;">
           </div>
         </div>
         <div id="qrCameraStatusMsg"
-          style="position:absolute; bottom:10px; left:50%; transform:translateX(-50%); background:rgba(3,9,31,0.85); color:var(--aqua); font-size:0.76rem; font-weight:700; padding:4px 12px; border-radius:50px; border:1px solid rgba(41,182,246,0.35); white-space:nowrap;">
+          style="position:absolute; bottom:10px; left:50%; transform:translateX(-50%); background:rgba(3,9,31,0.88); color:var(--aqua); font-size:0.75rem; font-weight:700; padding:4px 12px; border-radius:50px; border:1px solid rgba(41,182,246,0.35); white-space:nowrap; max-width:92%; overflow:hidden; text-overflow:ellipsis;">
           Mengaktifkan kamera...
         </div>
       </div>
@@ -3446,12 +3666,31 @@
         throw new Error('Sesi admin tidak ditemukan');
       }
 
+      const { timeoutMs = 0, ...fetchOpts } = options;
       const headers = {
-        ...(options.headers || {}),
+        ...(fetchOpts.headers || {}),
         Authorization: `Bearer ${token}`
       };
 
-      const response = await fetch(url, { ...options, headers });
+      let controller = null;
+      let timerId = null;
+      if (timeoutMs > 0 && !fetchOpts.signal && typeof AbortController === 'function') {
+        controller = new AbortController();
+        fetchOpts.signal = controller.signal;
+        timerId = setTimeout(() => controller.abort(), timeoutMs);
+      }
+
+      let response;
+      try {
+        response = await fetch(url, { ...fetchOpts, headers });
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          throw new Error('Koneksi ke server terlalu lama (timeout). Cek sinyal lalu coba scan ulang.');
+        }
+        throw err;
+      } finally {
+        if (timerId) clearTimeout(timerId);
+      }
 
       if (response.status === 401) {
         clearAdminSession();
@@ -5344,23 +5583,72 @@
       }
     }
 
-    function renderAdminNobarTable() {
-      const tbody = document.getElementById('nobarAttendeesTableBody');
-      if (!tbody) return;
-      const filter = document.getElementById('nobarTierFilter')?.value || 'all';
+    let nobarQuickFilter = 'all';
+    let nobarSourceFilter = 'all';
+
+    function setNobarQuickFilter(nextFilter) {
+      nobarQuickFilter = nextFilter || 'all';
+      document.querySelectorAll('#nobarFilterBar .nobar-filter-chip').forEach(btn => {
+        btn.classList.toggle('is-active', btn.dataset.qfilter === nobarQuickFilter);
+      });
+      renderAdminNobarTable();
+    }
+
+    function setNobarSourceFilter(nextSource) {
+      nobarSourceFilter = nextSource || 'all';
+      document.querySelectorAll('#nobarFilterBar .nobar-source-btn').forEach(btn => {
+        btn.classList.toggle('is-active', btn.dataset.sfilter === nobarSourceFilter);
+      });
+      renderAdminNobarTable();
+    }
+
+    function resetAdminNobarFilters() {
+      nobarQuickFilter = 'all';
+      nobarSourceFilter = 'all';
+      const tierEl = document.getElementById('nobarTierFilter');
+      if (tierEl) tierEl.value = 'all';
+      const searchEl = document.getElementById('nobarParticipantSearch');
+      if (searchEl) searchEl.value = '';
+      document.querySelectorAll('#nobarFilterBar .nobar-filter-chip').forEach(btn => {
+        btn.classList.toggle('is-active', btn.dataset.qfilter === 'all');
+      });
+      document.querySelectorAll('#nobarFilterBar .nobar-source-btn').forEach(btn => {
+        btn.classList.toggle('is-active', btn.dataset.sfilter === 'all');
+      });
+      renderAdminNobarTable();
+    }
+
+    function matchesNobarQuickFilter(a, qFilter) {
+      const st = String(a.status || '').toLowerCase();
+      const isCancelled = st === 'cancelled';
+      const isVerified = ['paid', 'shipped', 'completed'].includes(st);
+      const isCheckedIn = Boolean(a.checkedIn) || st === 'completed';
+      const polCount = Math.max(0, parseInt(a.polaroidQty, 10) || 0);
+      const hasOts = Array.isArray(a.polaroidOtsLogs) && a.polaroidOtsLogs.length > 0;
+      if (qFilter === 'cheki') return !isCancelled && (polCount > 0 || a.tier === 'vip');
+      if (qFilter === 'cheki_ots') return !isCancelled && hasOts;
+      if (qFilter === 'checked_in') return !isCancelled && isCheckedIn;
+      if (qFilter === 'not_checked_in') return isVerified && !isCheckedIn;
+      if (qFilter === 'merch_unclaimed') return isVerified && Boolean(a.includesMerch) && !a.merchClaimed;
+      return true;
+    }
+
+    function getFilteredAdminNobarAttendees() {
+      const tierFilter = document.getElementById('nobarTierFilter')?.value || 'all';
       const searchInput = document.getElementById('nobarParticipantSearch');
       const searchQuery = (searchInput ? searchInput.value : '').trim().toLowerCase();
-      const clearBtn = document.getElementById('clearNobarSearchBtn');
-      if (clearBtn) {
-        clearBtn.style.display = searchQuery ? 'block' : 'none';
-      }
 
-      let list = [...(adminNobarData.attendees || [])].reverse();
-      if (filter !== 'all') {
-        list = list.filter(a => a.tier === filter);
+      let baseList = [...(adminNobarData.attendees || [])].reverse();
+      if (tierFilter !== 'all') {
+        baseList = baseList.filter(a => a.tier === tierFilter);
+      }
+      if (nobarSourceFilter === 'qris') {
+        baseList = baseList.filter(a => a.registrationSource !== 'whatsapp_manual');
+      } else if (nobarSourceFilter === 'wa') {
+        baseList = baseList.filter(a => a.registrationSource === 'whatsapp_manual');
       }
       if (searchQuery) {
-        list = list.filter(a => {
+        baseList = baseList.filter(a => {
           const matchParticipant = (a.participants || []).some(p => String(p || '').toLowerCase().includes(searchQuery));
           const matchCustomer = String(a.customerName || '').toLowerCase().includes(searchQuery);
           const matchEmail = String(a.email || '').toLowerCase().includes(searchQuery);
@@ -5370,16 +5658,66 @@
         });
       }
 
+      const counts = {
+        all: baseList.length,
+        cheki: baseList.filter(a => matchesNobarQuickFilter(a, 'cheki')).length,
+        cheki_ots: baseList.filter(a => matchesNobarQuickFilter(a, 'cheki_ots')).length,
+        checked_in: baseList.filter(a => matchesNobarQuickFilter(a, 'checked_in')).length,
+        not_checked_in: baseList.filter(a => matchesNobarQuickFilter(a, 'not_checked_in')).length,
+        merch_unclaimed: baseList.filter(a => matchesNobarQuickFilter(a, 'merch_unclaimed')).length
+      };
+
+      const filtered = nobarQuickFilter === 'all'
+        ? baseList
+        : baseList.filter(a => matchesNobarQuickFilter(a, nobarQuickFilter));
+
+      return {
+        list: filtered,
+        counts,
+        tierFilter,
+        searchQuery,
+        rawSearch: searchInput ? searchInput.value.trim() : '',
+        hasAnyFilter: tierFilter !== 'all' || nobarQuickFilter !== 'all' || nobarSourceFilter !== 'all' || Boolean(searchQuery)
+      };
+    }
+
+    function renderAdminNobarTable() {
+      const tbody = document.getElementById('nobarAttendeesTableBody');
+      if (!tbody) return;
+      const { list, counts, searchQuery, rawSearch, hasAnyFilter } = getFilteredAdminNobarAttendees();
+      const clearBtn = document.getElementById('clearNobarSearchBtn');
+      if (clearBtn) {
+        clearBtn.style.display = searchQuery ? 'block' : 'none';
+      }
+
+      Object.entries(counts).forEach(([key, val]) => {
+        const el = document.getElementById('nbfCount-' + key);
+        if (el) el.textContent = String(val);
+      });
+
       const countLbl = document.getElementById('nobarAttendeeCountLabel');
-      const totalSeats = list.filter(a => a.status !== 'cancelled').reduce((s, a) => s + (a.qty || 1), 0);
+      const activeList = list.filter(a => String(a.status || '').toLowerCase() !== 'cancelled');
+      const totalSeats = activeList.reduce((s, a) => s + (parseInt(a.qty, 10) || 1), 0);
+      const totalPolaroid = activeList.reduce((s, a) => s + Math.max(0, parseInt(a.polaroidQty, 10) || 0), 0);
+      const vipChekiSeats = activeList.filter(a => a.tier === 'vip').reduce((s, a) => s + (parseInt(a.qty, 10) || 1), 0);
+
       if (countLbl) {
-        countLbl.textContent = searchQuery
-          ? `Hasil pencarian "${searchInput.value.trim()}": ${list.length} transaksi tiket (${totalSeats} kursi aktif)`
-          : `${list.length} transaksi tiket (${totalSeats} kursi aktif)`;
+        let summaryText = `${list.length} transaksi tiket (${totalSeats} kursi aktif)`;
+        if (nobarQuickFilter === 'cheki') {
+          const totalChekiAll = totalPolaroid + vipChekiSeats;
+          summaryText = `${list.length} transaksi • Total ${totalChekiAll} Cheki (${totalPolaroid} beli Polaroid + ${vipChekiSeats} VIP)`;
+        } else if (nobarQuickFilter === 'cheki_ots') {
+          summaryText = `${list.length} transaksi Polaroid OTS • Total ${totalPolaroid} foto`;
+        } else if (searchQuery) {
+          summaryText = `Hasil "${escapeHtml(rawSearch)}": ${list.length} transaksi (${totalSeats} kursi aktif)`;
+        }
+        countLbl.innerHTML = hasAnyFilter
+          ? `${summaryText}<button type="button" class="nobar-filter-reset-link" onclick="resetAdminNobarFilters()">Reset filter</button>`
+          : summaryText;
       }
 
       if (list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:2rem;">${searchQuery ? `Tidak ditemukan peserta atau pesanan tiket dengan kata kunci "<strong>${escapeHtml(searchInput.value.trim())}</strong>".` : 'Belum ada peserta tiket nobar untuk filter ini.'}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:2rem;">${searchQuery ? `Tidak ditemukan peserta atau pesanan tiket dengan kata kunci "<strong>${escapeHtml(rawSearch)}</strong>".` : 'Tidak ada peserta nobar yang cocok dengan filter ini.'}</td></tr>`;
         return;
       }
 
@@ -5415,6 +5753,7 @@
             <td style="white-space:nowrap;">
               ${tierBadge}
               ${a.includesMerch ? `<div style="font-size:0.72rem;color:var(--gold);margin-top:4px;white-space:nowrap;">${merchShortText}</div>` : ''}
+              ${a.tier === 'vip' ? `<div style="font-size:0.72rem;color:#fde047;margin-top:3px;font-weight:700;white-space:nowrap;">+ 1x Cheki (Termasuk VIP)</div>` : ''}
               ${polCount > 0 ? `<div style="font-size:0.72rem;color:#7dd3fc;margin-top:3px;font-weight:700;white-space:nowrap;">📸 +${polCount} Foto Polaroid${hasOtsPolLog ? ' <span style="color:#4ade80;font-size:0.66rem;">(OTS)</span>' : ''}</div>` : ''}
             </td>
             <td style="font-size:0.82rem;color:var(--white);line-height:1.45;">${participantsHtml}</td>
@@ -5462,19 +5801,34 @@
     }
 
     function exportNobarAttendeesCSV() {
-      const list = (adminNobarData.attendees || []).filter(a => a.status !== 'cancelled');
+      const { list: filteredList, hasAnyFilter } = getFilteredAdminNobarAttendees();
+      const list = filteredList.filter(a => String(a.status || '').toLowerCase() !== 'cancelled');
       if (list.length === 0) {
-        showToast('Belum ada data peserta nobar untuk diekspor');
+        showToast('Tidak ada data peserta nobar aktif pada filter saat ini');
         return;
       }
 
-      const headers = ['No', 'Event Nobar', 'Order ID', 'Sumber Pendaftaran', 'Kategori Tiket', 'Nama Peserta', 'Urutan Kursi di Pesanan', 'Termasuk Merch', 'Tambahan Foto Polaroid (Per Pesanan)', 'Riwayat Polaroid OTS', 'Status Pembayaran', 'Email Akun', 'No HP', 'Total Pesanan (Rp)', 'Tanggal Pesan'];
+      const headers = [
+        'No', 'Event Nobar', 'Order ID', 'Jalur Pendaftaran', 'Kategori Tiket',
+        'Nama Peserta', 'Urutan Kursi', 'Termasuk Merch', 'Status Merch',
+        'Hak Cheki / Polaroid', 'Tambahan Polaroid (Qty)', 'Riwayat Polaroid OTS',
+        'Status Pembayaran', 'Status Check-in', 'Waktu Check-in', 'Panitia Scanner',
+        'Email Akun', 'No HP', 'Total Pesanan (Rp)', 'Tanggal Pesan'
+      ];
       const rows = [headers.join(',')];
       let counter = 1;
 
       for (const a of list) {
         const parts = Array.isArray(a.participants) && a.participants.length ? a.participants : [a.customerName];
         const polCount = Math.max(0, parseInt(a.polaroidQty, 10) || 0);
+        const isVip = a.tier === 'vip';
+        const chekiSummary = isVip && polCount > 0
+          ? `1x Cheki VIP + ${polCount} Polaroid`
+          : isVip
+            ? '1x Cheki VIP'
+            : polCount > 0
+              ? `${polCount} Foto Polaroid`
+              : '-';
         const otsSummary = Array.isArray(a.polaroidOtsLogs) && a.polaroidOtsLogs.length
           ? a.polaroidOtsLogs.map(log => {
               const sign = (Number(log.deltaQty) || 0) > 0 ? `+${log.deltaQty}` : `${log.deltaQty}`;
@@ -5482,22 +5836,33 @@
             }).join('; ')
           : '-';
         const merchCsv = a.includesMerch ? 'Ya (2 Photocard Eksklusif)' : 'Tidak';
+        const merchStatusCsv = a.includesMerch ? (a.merchClaimed ? 'Sudah Diambil' : 'Belum Diambil') : '-';
+        const isCheckedIn = Boolean(a.checkedIn) || String(a.status || '').toLowerCase() === 'completed';
+        const checkInStatusCsv = isCheckedIn ? 'Sudah Check-in' : 'Belum Check-in';
+        const checkInAtCsv = a.checkedInAt ? new Date(a.checkedInAt).toLocaleString('id-ID') : '-';
+        const checkInByCsv = a.checkedInBy || '-';
+
         parts.forEach((pName, idx) => {
           const cols = [
             counter++,
             a.eventTitle || (adminNobarData.viewedConfig && adminNobarData.viewedConfig.eventTitle) || 'Event Nobar',
             a.orderId,
-            a.registrationSource === 'whatsapp_manual' ? 'Via WA (Manual)' : 'Website',
+            a.registrationSource === 'whatsapp_manual' ? 'Via WA (Manual)' : 'Website (QRIS)',
             a.tierLabel,
             pName,
             `${idx + 1} dari ${a.qty}`,
             merchCsv,
-            polCount > 0 ? `${polCount} Foto` : '0',
-            otsSummary,
+            merchStatusCsv,
+            idx === 0 ? chekiSummary : '-',
+            idx === 0 ? polCount : 0,
+            idx === 0 ? otsSummary : '-',
             a.status,
+            checkInStatusCsv,
+            checkInAtCsv,
+            checkInByCsv,
             String(a.email || '').endsWith('@nobar.manual') ? '-' : a.email,
             a.phone || '-',
-            a.total,
+            idx === 0 ? a.total : '',
             a.date ? new Date(a.date).toLocaleString('id-ID') : '-'
           ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`);
           rows.push(cols.join(','));
@@ -5509,16 +5874,18 @@
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-+|-+$/g, '')
         .slice(0, 36) || 'nobar-aika';
+      const filterSuffix = nobarQuickFilter !== 'all' ? `-${nobarQuickFilter.replace(/_/g, '-')}` : '';
+      const sourceSuffix = nobarSourceFilter !== 'all' ? `-${nobarSourceFilter}` : '';
       const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `daftar-peserta-${evSlug}-${new Date().toISOString().slice(0, 10)}.csv`;
+      link.download = `daftar-peserta-${evSlug}${filterSuffix}${sourceSuffix}-${new Date().toISOString().slice(0, 10)}.csv`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      showToast('Daftar peserta Nobar berhasil diunduh (CSV)');
+      showToast(hasAnyFilter ? `CSV terfilter diunduh (${list.length} transaksi)` : `Daftar peserta Nobar diunduh (${list.length} transaksi)`);
     }
 
     // ── MANUAL WHATSAPP REGISTRATION & OFFICIAL E-TICKET QR GENERATOR ──
@@ -7440,17 +7807,32 @@
 
     // ── NOBAR QR SCANNER & MERCH HANDOVER ──
     let qrVideoStream = null;
-    let qrScanRafId = null;
+    let qrScanTimerId = null;
+    let qrScanLoopActive = false;
     let qrFacingMode = 'environment';
     let lastQrScannedCode = '';
     let lastQrScannedAt = 0;
     let qrScanBusy = false;
+    let qrScanPaused = false;
+    let qrTorchEnabled = false;
+    let qrNativeDetector = null;
+    let qrNativeDetectorChecked = false;
+    let qrFallbackTickCounter = 0;
+    let qrAudioCtx = null;
+    const QR_SAME_CODE_COOLDOWN_MS = 10000;
+    const QR_SCAN_TIMEOUT_MS = 12000;
 
     function playCheckinBeep(kind = 'success') {
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
-        const ctx = new AudioCtx();
+        if (!qrAudioCtx || qrAudioCtx.state === 'closed') {
+          qrAudioCtx = new AudioCtx();
+        }
+        if (qrAudioCtx.state === 'suspended') {
+          qrAudioCtx.resume().catch(() => { });
+        }
+        const ctx = qrAudioCtx;
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.connect(gain);
@@ -7478,17 +7860,97 @@
       } catch (_) { }
     }
 
+    function onToggleQrAutoCheckIn() {
+      const autoOn = Boolean(document.getElementById('qrAutoCheckInToggle')?.checked);
+      const wrap = document.getElementById('qrAutoMarkMerchWrap');
+      if (wrap) wrap.style.display = autoOn ? 'inline-flex' : 'none';
+      if (autoOn && qrScanPaused) {
+        resumeNobarQrScanning(false);
+      }
+    }
+
+    function updateQrCameraUiState(stateText, mode = 'active') {
+      const statusMsg = document.getElementById('qrCameraStatusMsg');
+      const vf = document.getElementById('qrViewfinderBox');
+      const box = document.getElementById('qrCameraBox');
+      if (statusMsg && stateText) {
+        statusMsg.textContent = stateText;
+        statusMsg.style.color = mode === 'paused' ? '#fde047' : mode === 'busy' ? '#7dd3fc' : 'var(--aqua)';
+      }
+      if (vf) {
+        vf.style.borderColor = mode === 'paused'
+          ? 'rgba(250,204,21,0.75)'
+          : mode === 'busy'
+            ? 'rgba(74,222,128,0.9)'
+            : 'rgba(41,182,246,0.85)';
+      }
+      if (box) {
+        box.style.cursor = mode === 'paused' ? 'pointer' : 'default';
+      }
+    }
+
+    function applyLocalNobarTicketUpdate(orderSummary) {
+      if (!orderSummary || !orderSummary.id || !adminNobarData || !Array.isArray(adminNobarData.attendees)) return;
+      const targetId = String(orderSummary.id).toUpperCase();
+      const idx = adminNobarData.attendees.findIndex(a => String(a.orderId || '').toUpperCase() === targetId);
+      if (idx === -1) return;
+      const prev = adminNobarData.attendees[idx];
+      const wasCheckedIn = Boolean(prev.checkedIn || String(prev.status || '').toLowerCase() === 'completed');
+      const nowCheckedIn = Boolean(orderSummary.checkedIn || String(orderSummary.status || '').toLowerCase() === 'completed');
+      adminNobarData.attendees[idx] = {
+        ...prev,
+        status: orderSummary.status || prev.status,
+        checkedIn: nowCheckedIn,
+        checkedInAt: orderSummary.checkedInAt || prev.checkedInAt,
+        checkedInBy: orderSummary.checkedInBy || prev.checkedInBy,
+        merchClaimed: orderSummary.merchClaimed !== undefined ? Boolean(orderSummary.merchClaimed) : prev.merchClaimed,
+        merchClaimedAt: orderSummary.merchClaimedAt !== undefined ? orderSummary.merchClaimedAt : prev.merchClaimedAt
+      };
+      if (!wasCheckedIn && nowCheckedIn && adminNobarData.stats) {
+        const seatQty = Math.max(1, parseInt(orderSummary.qty || prev.qty, 10) || 1);
+        adminNobarData.stats.checkedInOrders = (Number(adminNobarData.stats.checkedInOrders) || 0) + 1;
+        adminNobarData.stats.checkedInSeats = (Number(adminNobarData.stats.checkedInSeats) || 0) + seatQty;
+      }
+      renderAdminNobarTable();
+    }
+
+    function refreshAdminNobarBackground() {
+      loadAdminNobar().catch(() => { });
+    }
+
+    async function ensureNativeQrDetector() {
+      if (qrNativeDetectorChecked) return qrNativeDetector;
+      qrNativeDetectorChecked = true;
+      try {
+        if ('BarcodeDetector' in window && typeof window.BarcodeDetector === 'function') {
+          const formats = typeof window.BarcodeDetector.getSupportedFormats === 'function'
+            ? await window.BarcodeDetector.getSupportedFormats()
+            : ['qr_code'];
+          if (Array.isArray(formats) && formats.includes('qr_code')) {
+            qrNativeDetector = new window.BarcodeDetector({ formats: ['qr_code'] });
+          }
+        }
+      } catch (_) {
+        qrNativeDetector = null;
+      }
+      return qrNativeDetector;
+    }
+
     async function toggleNobarMerchClaimed(orderId, nextClaimed) {
       try {
         const res = await adminFetch('/api/nobar', {
           method: 'POST',
+          timeoutMs: QR_SCAN_TIMEOUT_MS,
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ action: 'toggle_merch_claimed', orderId, claimed: nextClaimed })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Gagal memperbarui status merch');
         showToast('🎁 ' + data.message);
-        await loadAdminNobar();
+        if (data.order) {
+          applyLocalNobarTicketUpdate(data.order);
+        }
+        refreshAdminNobarBackground();
         if (document.getElementById('orderModal')?.classList.contains('show')) {
           viewOrder(orderId);
         }
@@ -7506,12 +7968,43 @@
       }
     }
 
+    function resumeNobarQrScanning(clearResultCard = true) {
+      qrScanBusy = false;
+      qrScanPaused = false;
+      lastQrScannedCode = '';
+      lastQrScannedAt = 0;
+      if (clearResultCard) {
+        lastQrScannedOrder = null;
+        lastQrScannedRawCode = '';
+        const card = document.getElementById('qrScanResultCard');
+        if (card) card.style.display = 'none';
+        const inp = document.getElementById('qrManualCodeInput');
+        if (inp) inp.value = '';
+      }
+      const hasLiveTrack = Boolean(qrVideoStream && qrVideoStream.getVideoTracks().some(t => t.readyState === 'live'));
+      if (!hasLiveTrack) {
+        startNobarCamera();
+        return;
+      }
+      const engineLabel = qrNativeDetector ? 'Kamera aktif (cepat) — arahkan ke QR' : 'Kamera aktif — arahkan QR ke kotak tengah';
+      updateQrCameraUiState(engineLabel, 'active');
+      if (!qrScanLoopActive) {
+        qrScanLoopActive = true;
+        scheduleNextQrScanTick(40);
+      }
+    }
+
     async function openNobarQrScanner() {
       const modal = document.getElementById('nobarQrScannerModal');
       if (!modal) return;
       modal.classList.add('show');
+      qrScanBusy = false;
+      qrScanPaused = false;
       lastQrScannedCode = '';
       lastQrScannedAt = 0;
+      lastQrScannedOrder = null;
+      lastQrScannedRawCode = '';
+      onToggleQrAutoCheckIn();
       const resultEl = document.getElementById('qrScanResultCard');
       if (resultEl) {
         resultEl.style.display = 'none';
@@ -7521,13 +8014,20 @@
     }
 
     function stopNobarCamera() {
-      if (qrScanRafId) {
-        cancelAnimationFrame(qrScanRafId);
-        qrScanRafId = null;
+      qrScanLoopActive = false;
+      if (qrScanTimerId) {
+        clearTimeout(qrScanTimerId);
+        qrScanTimerId = null;
+      }
+      qrTorchEnabled = false;
+      const torchBtn = document.getElementById('qrTorchToggleBtn');
+      if (torchBtn) {
+        torchBtn.style.display = 'none';
+        torchBtn.textContent = '🔦 Flash';
       }
       if (qrVideoStream) {
         qrVideoStream.getTracks().forEach(t => {
-          try { t.stop(); } catch (_) { }
+          try { t.onended = null; t.stop(); } catch (_) { }
         });
         qrVideoStream = null;
       }
@@ -7536,6 +8036,8 @@
     }
 
     function closeNobarQrScanner() {
+      qrScanBusy = false;
+      qrScanPaused = false;
       stopNobarCamera();
       const modal = document.getElementById('nobarQrScannerModal');
       if (modal) modal.classList.remove('show');
@@ -7543,65 +8045,185 @@
 
     async function switchNobarScannerCamera() {
       qrFacingMode = qrFacingMode === 'environment' ? 'user' : 'environment';
+      qrScanPaused = false;
       await startNobarCamera();
+    }
+
+    async function toggleNobarScannerTorch() {
+      if (!qrVideoStream) return;
+      const track = qrVideoStream.getVideoTracks()[0];
+      if (!track || typeof track.applyConstraints !== 'function') return;
+      const nextTorch = !qrTorchEnabled;
+      try {
+        await track.applyConstraints({ advanced: [{ torch: nextTorch }] });
+        qrTorchEnabled = nextTorch;
+        const torchBtn = document.getElementById('qrTorchToggleBtn');
+        if (torchBtn) {
+          torchBtn.textContent = qrTorchEnabled ? '🔦 Flash ON' : '🔦 Flash';
+          torchBtn.style.background = qrTorchEnabled ? 'rgba(250,204,21,0.22)' : '';
+        }
+      } catch (_) {
+        showToast('Flash/Senter tidak didukung pada kamera ini');
+      }
     }
 
     async function startNobarCamera() {
       stopNobarCamera();
       const video = document.getElementById('qrScannerVideo');
-      const statusMsg = document.getElementById('qrCameraStatusMsg');
       if (!video) return;
 
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        if (statusMsg) statusMsg.textContent = 'Kamera tidak didukung di browser/HTTP ini — gunakan Upload Foto QR atau Input Manual.';
+        updateQrCameraUiState('Kamera tidak didukung di browser ini — gunakan Foto QR / Input Manual.', 'paused');
         return;
       }
 
       try {
-        if (statusMsg) statusMsg.textContent = 'Mengaktifkan kamera...';
+        updateQrCameraUiState('Mengaktifkan kamera...', 'busy');
+        await ensureNativeQrDetector();
         qrVideoStream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: { ideal: qrFacingMode }, width: { ideal: 1280 }, height: { ideal: 720 } },
           audio: false
         });
+        const track = qrVideoStream.getVideoTracks()[0];
+        if (track) {
+          track.onended = () => {
+            const modal = document.getElementById('nobarQrScannerModal');
+            if (modal && modal.classList.contains('show')) {
+              qrScanPaused = true;
+              updateQrCameraUiState('Kamera terhenti — tap area kamera untuk aktifkan ulang', 'paused');
+            }
+          };
+          try {
+            const caps = typeof track.getCapabilities === 'function' ? track.getCapabilities() : {};
+            if (Array.isArray(caps.focusMode) && caps.focusMode.includes('continuous')) {
+              track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => { });
+            }
+            const torchBtn = document.getElementById('qrTorchToggleBtn');
+            if (torchBtn && caps.torch) {
+              torchBtn.style.display = 'inline-flex';
+              torchBtn.textContent = '🔦 Flash';
+              torchBtn.style.background = '';
+            }
+          } catch (_) { }
+        }
         video.srcObject = qrVideoStream;
         await video.play();
-        if (statusMsg) statusMsg.textContent = 'Kamera aktif — arahkan ke QR Code E-Tiket';
-        qrScanRafId = requestAnimationFrame(tickNobarQrScan);
+        const engineLabel = qrNativeDetector ? 'Kamera aktif (cepat) — arahkan ke QR' : 'Kamera aktif — arahkan QR ke kotak tengah';
+        updateQrCameraUiState(engineLabel, 'active');
+        qrFallbackTickCounter = 0;
+        qrScanLoopActive = true;
+        scheduleNextQrScanTick(60);
       } catch (err) {
-        if (statusMsg) {
-          statusMsg.textContent = 'Kamera tidak dapat diakses (' + (err.name || 'izin ditolak') + '). Gunakan Upload Foto QR / Input Manual.';
-        }
+        updateQrCameraUiState('Kamera tidak dapat diakses (' + (err.name || 'izin ditolak') + '). Gunakan Foto QR / Input Manual.', 'paused');
       }
     }
 
-    function tickNobarQrScan() {
-      const modal = document.getElementById('nobarQrScannerModal');
-      if (!modal || !modal.classList.contains('show')) return;
+    function scheduleNextQrScanTick(delayMs = 90) {
+      if (!qrScanLoopActive) return;
+      if (qrScanTimerId) clearTimeout(qrScanTimerId);
+      qrScanTimerId = setTimeout(tickNobarQrScan, delayMs);
+    }
 
-      const video = document.getElementById('qrScannerVideo');
-      const canvas = document.getElementById('qrScannerCanvas');
-      if (video && canvas && video.readyState === video.HAVE_ENOUGH_DATA && typeof window.jsQR === 'function') {
-        const w = video.videoWidth || 640;
-        const h = video.videoHeight || 480;
-        if (w > 0 && h > 0) {
-          canvas.width = w;
-          canvas.height = h;
-          const ctx = canvas.getContext('2d', { willReadFrequently: true });
-          ctx.drawImage(video, 0, 0, w, h);
-          const imageData = ctx.getImageData(0, 0, w, h);
-          const code = window.jsQR(imageData.data, w, h, { inversionAttempts: 'dontInvert' });
-          if (code && code.data) {
-            const now = Date.now();
-            if (!qrScanBusy && (code.data !== lastQrScannedCode || now - lastQrScannedAt > 3000)) {
-              lastQrScannedCode = code.data;
-              lastQrScannedAt = now;
-              handleScannedQrPayload(code.data);
+    function decodeFrameWithJsQr(video, canvas) {
+      if (typeof window.jsQR !== 'function') return null;
+      const vw = video.videoWidth || 0;
+      const vh = video.videoHeight || 0;
+      if (vw <= 0 || vh <= 0) return null;
+
+      qrFallbackTickCounter = (qrFallbackTickCounter + 1) % 4;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return null;
+
+      // 3 dari 4 tick: crop kotak tengah 72% ke 480x480 (4x lebih cepat & fokus ke viewfinder)
+      // 1 dari 4 tick: seluruh frame diperkecil ke lebar 480px (jaga-jaga QR agak di pinggir)
+      let sx = 0, sy = 0, sw = vw, sh = vh, dw = 480, dh = 480;
+      if (qrFallbackTickCounter !== 0) {
+        const side = Math.round(Math.min(vw, vh) * 0.72);
+        sx = Math.max(0, Math.round((vw - side) / 2));
+        sy = Math.max(0, Math.round((vh - side) / 2));
+        sw = Math.max(1, side);
+        sh = Math.max(1, side);
+        dw = Math.min(480, sw);
+        dh = dw;
+      } else {
+        const scale = Math.min(1, 480 / Math.max(vw, vh));
+        dw = Math.max(1, Math.round(vw * scale));
+        dh = Math.max(1, Math.round(vh * scale));
+      }
+
+      if (canvas.width !== dw || canvas.height !== dh) {
+        canvas.width = dw;
+        canvas.height = dh;
+      }
+      ctx.drawImage(video, sx, sy, sw, sh, 0, 0, dw, dh);
+      const imageData = ctx.getImageData(0, 0, dw, dh);
+      const code = window.jsQR(imageData.data, dw, dh, { inversionAttempts: 'attemptBoth' });
+      return code && code.data ? code.data : null;
+    }
+
+    async function tickNobarQrScan() {
+      qrScanTimerId = null;
+      const modal = document.getElementById('nobarQrScannerModal');
+      if (!qrScanLoopActive || !modal || !modal.classList.contains('show')) {
+        qrScanLoopActive = false;
+        return;
+      }
+
+      let nextDelay = qrNativeDetector ? 75 : 100;
+      try {
+        if (!qrScanBusy && !qrScanPaused && !document.hidden) {
+          const video = document.getElementById('qrScannerVideo');
+          const canvas = document.getElementById('qrScannerCanvas');
+          if (video && video.readyState >= video.HAVE_CURRENT_DATA && video.videoWidth > 0) {
+            let detectedData = null;
+            if (qrNativeDetector) {
+              try {
+                const barcodes = await qrNativeDetector.detect(video);
+                if (Array.isArray(barcodes) && barcodes.length > 0 && barcodes[0].rawValue) {
+                  detectedData = barcodes[0].rawValue;
+                }
+              } catch (_) {
+                qrNativeDetector = null;
+              }
+            }
+            if (!detectedData && !qrNativeDetector && canvas) {
+              detectedData = decodeFrameWithJsQr(video, canvas);
+            }
+
+            if (detectedData) {
+              const now = Date.now();
+              const isSameCodeInCooldown = detectedData === lastQrScannedCode && (now - lastQrScannedAt < QR_SAME_CODE_COOLDOWN_MS);
+              if (!qrScanBusy && !isSameCodeInCooldown) {
+                lastQrScannedCode = detectedData;
+                lastQrScannedAt = now;
+                handleScannedQrPayload(detectedData);
+              }
             }
           }
+        } else {
+          nextDelay = 160;
+        }
+      } catch (_) {
+        nextDelay = 180;
+      } finally {
+        if (qrScanLoopActive && modal.classList.contains('show')) {
+          scheduleNextQrScanTick(nextDelay);
         }
       }
-      qrScanRafId = requestAnimationFrame(tickNobarQrScan);
     }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) return;
+      const modal = document.getElementById('nobarQrScannerModal');
+      if (!modal || !modal.classList.contains('show')) return;
+      const hasLiveTrack = Boolean(qrVideoStream && qrVideoStream.getVideoTracks().some(t => t.readyState === 'live'));
+      if (!hasLiveTrack) {
+        startNobarCamera();
+      } else if (!qrScanLoopActive) {
+        qrScanLoopActive = true;
+        scheduleNextQrScanTick(80);
+      }
+    });
 
     function scanQrFromUploadedImage(event) {
       const file = event.target.files && event.target.files[0];
@@ -7650,6 +8272,7 @@
           }
 
           if (code && code.data) {
+            qrScanBusy = false;
             handleScannedQrPayload(code.data);
           } else {
             playCheckinBeep('error');
@@ -7672,36 +8295,41 @@
         showToast('Masukkan nomor Invoice (INV-...) atau kode QR terlebih dahulu');
         return;
       }
+      qrScanBusy = false;
+      qrScanPaused = false;
       handleScannedQrPayload(val);
     }
 
     async function handleScannedQrPayload(rawCode) {
       if (qrScanBusy) return;
       qrScanBusy = true;
+      const autoMode = Boolean(document.getElementById('qrAutoCheckInToggle')?.checked);
+      const autoMarkMerch = Boolean(document.getElementById('qrAutoMarkMerchToggle')?.checked);
+      updateQrCameraUiState(autoMode ? '⚡ Memproses Auto Check-in...' : '⏳ Memeriksa tiket...', 'busy');
       const resultEl = document.getElementById('qrScanResultCard');
       if (resultEl) {
         resultEl.style.display = 'block';
         resultEl.style.background = 'rgba(3,9,31,0.85)';
         resultEl.style.border = '1px solid var(--aqua)';
-        resultEl.innerHTML = '<div style="text-align:center; padding:0.75rem; color:var(--aqua); font-weight:700;">⏳ Memeriksa keaslian tiket...</div>';
+        resultEl.innerHTML = `<div style="text-align:center; padding:0.75rem; color:var(--aqua); font-weight:700;">${autoMode ? '⚡ Memverifikasi & Auto Check-in...' : '⏳ Memeriksa keaslian tiket...'}</div>`;
       }
 
       try {
+        // Mode Auto Check-in: cukup 1x request langsung (oneShot) tanpa double round-trip!
+        const payload = autoMode
+          ? { action: 'checkin', oneShot: true, qrData: rawCode, markMerchClaimed: autoMarkMerch }
+          : { action: 'verify_qr', qrData: rawCode };
+
         const res = await adminFetch('/api/nobar', {
           method: 'POST',
+          timeoutMs: QR_SCAN_TIMEOUT_MS,
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'verify_qr', qrData: rawCode })
+          body: JSON.stringify(payload)
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Gagal memeriksa QR');
 
-        const autoMode = document.getElementById('qrAutoCheckInToggle')?.checked;
-        if (autoMode && data.canCheckIn && data.order) {
-          await confirmQrCheckIn(rawCode, Boolean(data.order.includesMerch));
-          return;
-        }
-
-        if (data.checkInStatus === 'ready') {
+        if (data.checkInStatus === 'checked_in' || data.checkInStatus === 'ready') {
           playCheckinBeep('success');
         } else if (data.checkInStatus === 'already_checked_in' || data.checkInStatus === 'unverified_payment') {
           playCheckinBeep('warn');
@@ -7710,34 +8338,71 @@
         }
 
         renderQrScanResult(data, rawCode);
+
+        if (data.checkInStatus === 'checked_in' && data.order) {
+          applyLocalNobarTicketUpdate(data.order);
+          refreshAdminNobarBackground();
+        }
+
+        // Mode manual preview tiket valid: jeda kamera sementara agar tidak ter-timpa saat panitia baca nama & klik Konfirmasi.
+        // Mode Auto Check-in / sudah selesai check-in: kamera tetap siap langsung scan QR peserta berikutnya!
+        if (!autoMode && data.canCheckIn) {
+          qrScanPaused = true;
+          updateQrCameraUiState('⏸ Konfirmasi check-in di bawah (atau tap kamera untuk scan lain)', 'paused');
+        } else {
+          qrScanPaused = false;
+          const engineLabel = qrNativeDetector ? '✓ Siap scan QR berikutnya (mode cepat)' : '✓ Siap scan QR berikutnya';
+          updateQrCameraUiState(engineLabel, 'active');
+        }
       } catch (err) {
         playCheckinBeep('error');
         renderQrScanResult({ valid: false, checkInStatus: 'error', message: err.message }, rawCode);
+        qrScanPaused = false;
+        lastQrScannedCode = '';
+        updateQrCameraUiState('Gagal cek — arahkan ulang QR atau coba lagi', 'paused');
       } finally {
         qrScanBusy = false;
       }
     }
 
     async function confirmQrCheckIn(rawCodeOrId, markMerch = false) {
+      if (qrScanBusy) return;
+      qrScanBusy = true;
+      updateQrCameraUiState('⏳ Menyimpan check-in...', 'busy');
       try {
         const res = await adminFetch('/api/nobar', {
           method: 'POST',
+          timeoutMs: QR_SCAN_TIMEOUT_MS,
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'checkin', qrData: rawCodeOrId, markMerchClaimed: markMerch })
+          body: JSON.stringify({ action: 'checkin', oneShot: true, qrData: rawCodeOrId, markMerchClaimed: markMerch })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Gagal melakukan check-in');
 
-        if (data.alreadyCheckedIn) {
+        if (data.alreadyCheckedIn || data.checkInStatus === 'already_checked_in') {
           playCheckinBeep('warn');
-        } else {
+        } else if (data.checkInStatus === 'checked_in') {
           playCheckinBeep('success');
+        } else {
+          playCheckinBeep('error');
         }
+
         renderQrScanResult(data, rawCodeOrId);
-        await loadAdminNobar();
+        lastQrScannedCode = rawCodeOrId;
+        lastQrScannedAt = Date.now();
+        qrScanPaused = false;
+        updateQrCameraUiState('✓ Selesai — langsung arahkan ke QR peserta berikutnya', 'active');
+
+        if (data.order) {
+          applyLocalNobarTicketUpdate(data.order);
+        }
+        refreshAdminNobarBackground();
       } catch (err) {
         playCheckinBeep('error');
         showToast('❌ ' + err.message);
+        updateQrCameraUiState('Gagal simpan — silakan klik Konfirmasi lagi', 'paused');
+      } finally {
+        qrScanBusy = false;
       }
     }
 
@@ -8147,7 +8812,7 @@
                 👁 Buka Detail &amp; Verifikasi Bayar
               </button>
             ` : ''}
-            <button type="button" class="btn-ghost" onclick="lastQrScannedCode=''; lastQrScannedOrder=null; lastQrScannedRawCode=''; document.getElementById('qrScanResultCard').style.display='none'; document.getElementById('qrManualCodeInput').value='';" style="padding:0.65rem 1rem;">
+            <button type="button" class="btn-ghost" onclick="resumeNobarQrScanning(true)" style="padding:0.65rem 1rem;">
               🔄 Scan Berikutnya
             </button>
           </div>

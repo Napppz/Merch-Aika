@@ -152,8 +152,29 @@ function sanitizeNobarConfig(raw = {}) {
   };
 }
 
-async function getNobarConfig(runner = db) {
+let settingsTableEnsured = false;
+
+async function ensureSettingsTable(runner = db) {
+  if (settingsTableEnsured) return;
   await runner.query('CREATE TABLE IF NOT EXISTS settings (key VARCHAR(50) PRIMARY KEY, value TEXT);');
+  settingsTableEnsured = true;
+}
+
+async function findOrderById(runner, orderId, { forUpdate = false } = {}) {
+  const cleanId = String(orderId || '').trim();
+  const upperId = cleanId.toUpperCase();
+  if (!upperId) return null;
+  const lockClause = forUpdate ? ' FOR UPDATE' : '';
+  const baseSql = 'SELECT id, "customerName", email, phone, status, total, items, shipping, notes, date FROM orders';
+  let res = await runner.query(`${baseSql} WHERE id = $1${lockClause}`, [upperId]);
+  if (!res.rows.length) {
+    res = await runner.query(`${baseSql} WHERE UPPER(id) = $1${lockClause}`, [upperId]);
+  }
+  return res.rows[0] || null;
+}
+
+async function getNobarConfig(runner = db) {
+  await ensureSettingsTable(runner);
   const res = await runner.query("SELECT value FROM settings WHERE key = 'nobar_config'");
   if (!res.rows.length || !res.rows[0].value) {
     return { ...DEFAULT_NOBAR_CONFIG };
@@ -166,7 +187,7 @@ async function getNobarConfig(runner = db) {
 }
 
 async function getNobarEventsArchive(runner = db) {
-  await runner.query('CREATE TABLE IF NOT EXISTS settings (key VARCHAR(50) PRIMARY KEY, value TEXT);');
+  await ensureSettingsTable(runner);
   const res = await runner.query("SELECT value FROM settings WHERE key = 'nobar_events_archive'");
   if (!res.rows.length || !res.rows[0].value) {
     return [];
@@ -1416,11 +1437,8 @@ module.exports = async function handler(req, res) {
           });
         }
 
-        const orderRes = await db.query(
-          'SELECT id, "customerName", email, phone, status, total, items, shipping, notes, date FROM orders WHERE UPPER(id) = $1',
-          [parsed.orderId]
-        );
-        if (!orderRes.rows.length) {
+        const orderRow = await findOrderById(db, parsed.orderId);
+        if (!orderRow) {
           return res.status(200).json({
             valid: false,
             checkInStatus: 'not_found',
@@ -1428,7 +1446,6 @@ module.exports = async function handler(req, res) {
           });
         }
 
-        const orderRow = orderRes.rows[0];
         const shipObj = parseShippingObj(orderRow.shipping);
         if (!shipObj.isNobar || !shipObj.nobarTicket) {
           return res.status(200).json({
@@ -1511,57 +1528,125 @@ module.exports = async function handler(req, res) {
         if (!adminUser) return;
 
         const rawCode = body.qrData || body.code || body.orderId || '';
+        const oneShot = Boolean(body.oneShot);
         const parsed = parseNobarQrScanInput(rawCode);
         if (parsed.mode === 'invalid') {
+          if (oneShot) {
+            return res.status(200).json({
+              valid: false,
+              success: false,
+              canCheckIn: false,
+              checkInStatus: 'invalid_format',
+              message: 'Format QR Code / Nomor Invoice tidak valid.'
+            });
+          }
           return res.status(400).json({ error: 'Format QR Code / Nomor Invoice tidak valid.' });
         }
 
         const markMerchClaimed = Boolean(body.markMerchClaimed);
         const adminActor = adminUser.username || String(adminUser.adminId) || 'Admin Nobar';
+        const activeConfig = await getNobarConfig(db);
 
         const result = await db.withTransaction(async (client) => {
-          const lockRes = await client.query(
-            'SELECT id, "customerName", email, phone, status, total, items, shipping, notes, date FROM orders WHERE UPPER(id) = $1 FOR UPDATE',
-            [parsed.orderId]
-          );
-          if (!lockRes.rows.length) {
+          const orderRow = await findOrderById(client, parsed.orderId, { forUpdate: true });
+          if (!orderRow) {
+            if (oneShot) {
+              return {
+                valid: false,
+                success: false,
+                canCheckIn: false,
+                checkInStatus: 'not_found',
+                message: `Tiket dengan kode #${parsed.orderId} tidak ditemukan di sistem.`
+              };
+            }
             throw createHttpError(404, `Tiket #${parsed.orderId} tidak ditemukan.`);
           }
 
-          const orderRow = lockRes.rows[0];
           const shipObj = parseShippingObj(orderRow.shipping);
           if (!shipObj.isNobar || !shipObj.nobarTicket) {
+            if (oneShot) {
+              return {
+                valid: false,
+                success: false,
+                canCheckIn: false,
+                checkInStatus: 'not_nobar',
+                message: `Pesanan #${orderRow.id} bukan transaksi Tiket Nobar Bioskop.`
+              };
+            }
             throw createHttpError(400, 'Pesanan ini bukan Tiket Nobar Bioskop.');
           }
 
           if (parsed.mode === 'qr') {
             const sigCheck = verifyNobarQrToken(parsed.raw, orderRow);
             if (!sigCheck.valid) {
+              if (oneShot) {
+                return {
+                  valid: false,
+                  success: false,
+                  canCheckIn: false,
+                  checkInStatus: 'invalid_signature',
+                  message: 'QR Code E-Tiket TIDAK VALID atau kode keamanan tidak cocok (hati-hati tiket palsu!).'
+                };
+              }
               throw createHttpError(403, 'QR Code E-Tiket tidak sah / tanda tangan keamanan tidak cocok!');
             }
           }
 
-          const activeConfig = await getNobarConfig(client);
+          const summary = formatTicketSummaryForCheckin(orderRow, shipObj);
           const ticketEventId = String(shipObj.nobarTicket.eventId || (shipObj.nobarTicket.eventSnapshot && shipObj.nobarTicket.eventSnapshot.eventId) || LEGACY_EVENT_ID).trim();
           if (ticketEventId !== (activeConfig.eventId || LEGACY_EVENT_ID)) {
             const oldEventName = (shipObj.nobarTicket.eventSnapshot && shipObj.nobarTicket.eventSnapshot.eventTitle) || ticketEventId;
+            if (oneShot) {
+              return {
+                valid: false,
+                success: false,
+                canCheckIn: false,
+                checkInStatus: 'wrong_event',
+                message: `Tiket ini berasal dari event Nobar lama ("${oldEventName}"), bukan untuk event aktif ("${activeConfig.eventTitle}").`,
+                order: summary
+              };
+            }
             throw createHttpError(400, `Tiket ini berasal dari event Nobar lama ("${oldEventName}") dan tidak berlaku untuk event aktif ("${activeConfig.eventTitle}").`);
           }
 
           const st = String(orderRow.status || '').toLowerCase();
           if (st === 'cancelled') {
+            if (oneShot) {
+              return {
+                valid: false,
+                success: false,
+                canCheckIn: false,
+                checkInStatus: 'cancelled',
+                message: 'Tiket ini sudah DIBATALKAN atau melewati batas waktu pembayaran!',
+                order: summary
+              };
+            }
             throw createHttpError(400, 'Tiket ini telah dibatalkan dan tidak berlaku lagi.');
           }
           if (st === 'completed' || shipObj.nobarTicket.checkedIn) {
             return {
+              valid: true,
               success: false,
+              canCheckIn: false,
               alreadyCheckedIn: true,
               checkInStatus: 'already_checked_in',
-              message: 'Tiket ini sudah pernah Check-in sebelumnya!',
-              order: formatTicketSummaryForCheckin(orderRow, shipObj)
+              message: 'PERINGATAN: Tiket ini SUDAH PERNAH Check-in sebelumnya!',
+              order: summary
             };
           }
           if (st !== 'paid' && st !== 'shipped') {
+            if (oneShot) {
+              return {
+                valid: false,
+                success: false,
+                canCheckIn: false,
+                checkInStatus: 'unverified_payment',
+                message: st === 'pending'
+                  ? 'Pembeli BELUM mengunggah bukti transfer QRIS.'
+                  : 'Pembayaran QRIS masih menunggu verifikasi Admin (belum berstatus Terverifikasi).',
+                order: summary
+              };
+            }
             throw createHttpError(400, 'Pembayaran tiket belum diverifikasi Admin (status saat ini belum aktif).');
           }
 
@@ -1596,7 +1681,9 @@ module.exports = async function handler(req, res) {
           const updatedRow = updateRes.rows[0];
           const updatedShip = parseShippingObj(updatedRow.shipping);
           return {
+            valid: true,
             success: true,
+            canCheckIn: false,
             alreadyCheckedIn: false,
             checkInStatus: 'checked_in',
             message: 'Check-in berhasil! Penonton dipersilakan masuk.',
@@ -1619,14 +1706,10 @@ module.exports = async function handler(req, res) {
 
         const adminActor = adminUser.username || String(adminUser.adminId) || 'Admin Nobar';
         const updatedSummary = await db.withTransaction(async (client) => {
-          const lockRes = await client.query(
-            'SELECT id, "customerName", email, phone, status, total, items, shipping, notes, date FROM orders WHERE UPPER(id) = $1 FOR UPDATE',
-            [targetOrderId]
-          );
-          if (!lockRes.rows.length) {
+          const orderRow = await findOrderById(client, targetOrderId, { forUpdate: true });
+          if (!orderRow) {
             throw createHttpError(404, 'Tiket tidak ditemukan.');
           }
-          const orderRow = lockRes.rows[0];
           const shipObj = parseShippingObj(orderRow.shipping);
           if (!shipObj.isNobar || !shipObj.nobarTicket || !shipObj.nobarTicket.includesMerch) {
             throw createHttpError(400, 'Tiket ini tidak memiliki paket Merch.');
